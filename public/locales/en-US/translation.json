@@ -159,7 +159,8 @@
       "uiTheme": "Interface theme",
       "uiThemeHint": "Additional interface themes can be selected here when installed.",
       "uiThemes": {
-        "classic": "Classic"
+        "classic": "Classic",
+        "modern": "Modern"
       },
       "colorMode": "Color mode",
       "light": "Light",

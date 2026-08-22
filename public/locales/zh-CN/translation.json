@@ -158,7 +158,8 @@
       "uiTheme": "界面主题",
       "uiThemeHint": "安装更多界面主题后，可在此处手动选择。",
       "uiThemes": {
-        "classic": "经典"
+        "classic": "经典",
+        "modern": "现代极简"
       },
       "colorMode": "颜色模式",
       "light": "浅色",

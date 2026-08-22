@@ -9,11 +9,12 @@ const localeFiles = [
   '../public/locales/zh-TW/translation.json',
 ];
 
-test('UI theme registry exposes classic and safely resolves unknown IDs', async () => {
+test('UI theme registry exposes classic and modern, and safely resolves unknown IDs', async () => {
   const source = await readFile(new URL('../src/themes/index.ts', import.meta.url), 'utf8');
 
   assert.match(source, /DEFAULT_UI_THEME = ['"]classic['"]/);
   assert.match(source, /labelKey: ['"]settings\.appearance\.uiThemes\.classic['"]/);
+  assert.match(source, /id: ['"]modern['"], labelKey: ['"]settings\.appearance\.uiThemes\.modern['"]/);
   assert.match(source, /return DEFAULT_UI_THEME/);
 });
 
@@ -42,6 +43,7 @@ test('legacy settings default the UI theme and every locale has theme copy', asy
     assert.equal(typeof locale.settings.appearance.uiTheme, 'string', `${file} missing uiTheme`);
     assert.equal(typeof locale.settings.appearance.uiThemeHint, 'string', `${file} missing uiThemeHint`);
     assert.equal(locale.settings.appearance.uiThemes.classic.length > 0, true, `${file} missing classic label`);
+    assert.equal(locale.settings.appearance.uiThemes.modern.length > 0, true, `${file} missing modern label`);
     assert.equal(typeof locale.settings.appearance.colorMode, 'string', `${file} missing colorMode`);
   }
 });

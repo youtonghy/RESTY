@@ -158,7 +158,8 @@
       "uiTheme": "介面主題",
       "uiThemeHint": "安裝更多介面主題後，可在此處手動選擇。",
       "uiThemes": {
-        "classic": "經典"
+        "classic": "經典",
+        "modern": "現代極簡"
       },
       "colorMode": "色彩模式",
       "light": "淺色",

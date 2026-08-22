@@ -7,6 +7,7 @@ export interface UiThemeDefinition {
 
 export const UI_THEMES: readonly UiThemeDefinition[] = [
   { id: DEFAULT_UI_THEME, labelKey: 'settings.appearance.uiThemes.classic' },
+  { id: 'modern', labelKey: 'settings.appearance.uiThemes.modern' },
 ];
 
 const registeredThemeIds = new Set(UI_THEMES.map((theme) => theme.id));
