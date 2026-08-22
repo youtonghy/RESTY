@@ -22,6 +22,14 @@
       "expand": "展开",
       "collapse": "收起"
     },
+    "stack": {
+      "more": "+{{count}} 更多成就",
+      "expand": "展开已获得",
+      "collapse": "收起已获得",
+      "expandedCount": "{{count}} 项已展开",
+      "expandAria": "展开 {{group}} 分组的其余 {{count}} 项已获得成就",
+      "collapseAria": "收起 {{group}} 分组已获得成就堆叠"
+    },
     "unlockModal": {
       "title": "成就达成",
       "body": "已达成 {{name}}",

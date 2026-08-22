@@ -22,6 +22,14 @@
       "expand": "Expand",
       "collapse": "Collapse"
     },
+    "stack": {
+      "more": "+{{count}} More",
+      "expand": "Expand Unlocked",
+      "collapse": "Collapse Unlocked",
+      "expandedCount": "{{count}} expanded",
+      "expandAria": "Expand remaining {{count}} unlocked achievements in {{group}}",
+      "collapseAria": "Collapse unlocked achievements stack in {{group}}"
+    },
     "unlockModal": {
       "title": "Achievement Unlocked",
       "body": "Unlocked achievement: {{name}}",

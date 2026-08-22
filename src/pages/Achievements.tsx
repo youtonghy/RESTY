@@ -8,7 +8,7 @@ import {
 } from '../features/achievements/definitions';
 import type { AchievementUnlock } from '../types';
 import * as api from '../utils/api';
-import { XIcon, LockIcon } from '../components/Common/Icons';
+import { XIcon, LockIcon, LayersIcon, ChevronUpIcon } from '../components/Common/Icons';
 import { Badge } from '../components/reui/badge';
 import './Achievements.css';
 
@@ -114,6 +114,8 @@ export function Achievements() {
   const [activePopup, setActivePopup] = useState<AchievementUnlock | null>(null);
   const [expandedGroups, setExpandedGroups] =
     useState<Record<AchievementGroup, boolean>>(DEFAULT_EXPANDED_GROUPS);
+  const [expandedStacks, setExpandedStacks] =
+    useState<Record<string, boolean>>({});
 
   const unlockedIds = useMemo(() => new Set(unlocks.map((item) => item.id)), [unlocks]);
 
@@ -161,8 +163,18 @@ export function Achievements() {
     }));
   }, []);
 
+  const toggleStack = useCallback((groupId: string) => {
+    setExpandedStacks((prev) => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
+  }, []);
+
   useEffect(() => {
     let active = true;
+    if (typeof window !== 'undefined') {
+      (window as any).__setAchievements = setUnlocks;
+    }
     api
       .getAchievements()
       .then((data) => {
@@ -297,66 +309,186 @@ export function Achievements() {
                   hidden={!isExpanded}
                 >
                   <div className="achievements-grid" role="list">
-                    {groupedAchievements.map((achievement) => {
-                      const title = t(achievement.titleKey, achievement.titleParams ?? {});
-                      const condition = t(
-                        achievement.conditionKey,
-                        achievement.conditionParams ?? {}
+                    {(() => {
+                      const unlockedList = groupedAchievements.filter((item) =>
+                        unlockedIds.has(item.id)
                       );
-                      const isUnlocked = unlockedIds.has(achievement.id);
-                      const isFlipped = Boolean(flipped[achievement.id]);
-                      return (
-                        <div className="achievement-cell" role="listitem" key={achievement.id}>
-                          <button
-                            type="button"
-                            className={[
-                              'achievement-card',
-                              getAchievementGroupClass(achievement),
-                              isUnlocked ? 'is-unlocked' : 'is-locked',
-                              isFlipped ? 'is-flipped' : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ')}
-                            onClick={() => toggleFlip(achievement.id)}
-                            aria-pressed={isFlipped}
-                            aria-label={`${title} - ${condition}`}
-                            title={`${title} (${isUnlocked ? '已达成' : '未解锁'}) - 点击查看要求`}
-                          >
-                            <div className="achievement-card__inner">
-                              <div className="achievement-card__face achievement-card__front">
-                                <div className="achievement-emblem">
-                                  <span className="achievement-icon" aria-hidden="true">
-                                    {getAchievementIcon(achievement)}
+                      const lockedList = groupedAchievements.filter(
+                        (item) => !unlockedIds.has(item.id)
+                      );
+                      const isStackExpandable = unlockedList.length > 5;
+                      const isStackExpanded = Boolean(expandedStacks[group.id]);
+                      const displayedUnlocked =
+                        isStackExpandable && !isStackExpanded
+                          ? unlockedList.slice(0, 5)
+                          : unlockedList;
+                      const hiddenCount = unlockedList.length - 5;
+
+                      const renderCard = (achievement: AchievementDefinition) => {
+                        const title = t(achievement.titleKey, achievement.titleParams ?? {});
+                        const condition = t(
+                          achievement.conditionKey,
+                          achievement.conditionParams ?? {}
+                        );
+                        const isUnlocked = unlockedIds.has(achievement.id);
+                        const isFlipped = Boolean(flipped[achievement.id]);
+                        return (
+                          <div className="achievement-cell" role="listitem" key={achievement.id}>
+                            <button
+                              type="button"
+                              className={[
+                                'achievement-card',
+                                getAchievementGroupClass(achievement),
+                                isUnlocked ? 'is-unlocked' : 'is-locked',
+                                isFlipped ? 'is-flipped' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                              onClick={() => toggleFlip(achievement.id)}
+                              aria-pressed={isFlipped}
+                              aria-label={`${title} - ${condition}`}
+                              title={`${title} (${isUnlocked ? '已达成' : '未解锁'}) - 点击查看要求`}
+                            >
+                              <div className="achievement-card__inner">
+                                <div className="achievement-card__face achievement-card__front">
+                                  <div className="achievement-emblem">
+                                    <span className="achievement-icon" aria-hidden="true">
+                                      {getAchievementIcon(achievement)}
+                                    </span>
+                                    {!isUnlocked && (
+                                      <span
+                                        className="achievement-lock-indicator"
+                                        aria-hidden="true"
+                                      >
+                                        <LockIcon size={11} />
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="achievement-title">{title}</span>
+                                  <span className="achievement-status-tag">
+                                    {isUnlocked ? (
+                                      <span className="achievement-status-tag--unlocked">
+                                        <span className="achievement-status-dot" />
+                                        已达成
+                                      </span>
+                                    ) : (
+                                      <span className="achievement-status-tag--locked">
+                                        未解锁
+                                      </span>
+                                    )}
                                   </span>
-                                  {!isUnlocked && (
-                                    <span className="achievement-lock-indicator" aria-hidden="true">
-                                      <LockIcon size={11} />
-                                    </span>
-                                  )}
                                 </div>
-                                <span className="achievement-title">{title}</span>
-                                <span className="achievement-status-tag">
-                                  {isUnlocked ? (
-                                    <span className="achievement-status-tag--unlocked">
-                                      <span className="achievement-status-dot" />
-                                      已达成
-                                    </span>
-                                  ) : (
-                                    <span className="achievement-status-tag--locked">
-                                      未解锁
-                                    </span>
-                                  )}
-                                </span>
+                                <div className="achievement-card__face achievement-card__back">
+                                  <span className="achievement-condition-label">达成条件</span>
+                                  <span className="achievement-condition">{condition}</span>
+                                </div>
                               </div>
-                              <div className="achievement-card__face achievement-card__back">
-                                <span className="achievement-condition-label">达成条件</span>
-                                <span className="achievement-condition">{condition}</span>
-                              </div>
+                            </button>
+                          </div>
+                        );
+                      };
+
+                      return (
+                        <>
+                          {/* 渲染已获得的成就卡片（折叠时前5个，展开时全部） */}
+                          {displayedUnlocked.map(renderCard)}
+
+                          {/* 堆叠折叠/展开指示卡片 */}
+                          {isStackExpandable && !isStackExpanded && (
+                            <div
+                              className="achievement-cell"
+                              role="listitem"
+                              key={`${group.id}-stack-expand`}
+                            >
+                              <button
+                                type="button"
+                                className={`achievement-card achievement-stack-card achievement-card--group-${group.id}`}
+                                onClick={() => toggleStack(group.id)}
+                                aria-label={t('achievements.stack.expandAria', {
+                                  defaultValue: `展开 ${groupTitle} 的其余 ${hiddenCount} 项已获得成就`,
+                                  group: groupTitle,
+                                  count: hiddenCount,
+                                })}
+                                title={t('achievements.stack.expand', {
+                                  defaultValue: '点击展开全部已获得成就',
+                                })}
+                              >
+                                <div className="achievement-card__inner">
+                                  <div className="achievement-card__face achievement-card__front achievement-stack-card__front">
+                                    <div className="achievement-emblem achievement-stack-emblem">
+                                      <span className="achievement-icon" aria-hidden="true">
+                                        <LayersIcon size={22} />
+                                      </span>
+                                    </div>
+                                    <span className="achievement-title achievement-stack-title">
+                                      {t('achievements.stack.more', {
+                                        defaultValue: `+${hiddenCount} 更多成就`,
+                                        count: hiddenCount,
+                                      })}
+                                    </span>
+                                    <span className="achievement-status-tag">
+                                      <span className="achievement-status-tag--action">
+                                        {t('achievements.stack.expand', {
+                                          defaultValue: '展开已获得',
+                                        })}
+                                      </span>
+                                    </span>
+                                  </div>
+                                </div>
+                              </button>
                             </div>
-                          </button>
-                        </div>
+                          )}
+
+                          {/* 展开全部后显示的收起卡片 */}
+                          {isStackExpandable && isStackExpanded && (
+                            <div
+                              className="achievement-cell"
+                              role="listitem"
+                              key={`${group.id}-stack-collapse`}
+                            >
+                              <button
+                                type="button"
+                                className="achievement-card achievement-collapse-card"
+                                onClick={() => toggleStack(group.id)}
+                                aria-label={t('achievements.stack.collapseAria', {
+                                  defaultValue: `收起 ${groupTitle} 已获得成就堆叠`,
+                                  group: groupTitle,
+                                })}
+                                title={t('achievements.stack.collapse', {
+                                  defaultValue: '收起已获得成就',
+                                })}
+                              >
+                                <div className="achievement-card__inner">
+                                  <div className="achievement-card__face achievement-card__front achievement-collapse-card__front">
+                                    <div className="achievement-emblem achievement-collapse-emblem">
+                                      <span className="achievement-icon" aria-hidden="true">
+                                        <ChevronUpIcon size={22} />
+                                      </span>
+                                    </div>
+                                    <span className="achievement-title">
+                                      {t('achievements.stack.collapse', {
+                                        defaultValue: '收起已获得',
+                                      })}
+                                    </span>
+                                    <span className="achievement-status-tag">
+                                      <span className="achievement-status-tag--collapsed">
+                                        {t('achievements.stack.expandedCount', {
+                                          defaultValue: `${unlockedList.length} 项已展开`,
+                                          count: unlockedList.length,
+                                        })}
+                                      </span>
+                                    </span>
+                                  </div>
+                                </div>
+                              </button>
+                            </div>
+                          )}
+
+                          {/* 渲染未解锁的成就卡片 */}
+                          {lockedList.map(renderCard)}
+                        </>
                       );
-                    })}
+                    })()}
                   </div>
                 </div>
               </section>
