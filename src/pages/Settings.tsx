@@ -16,6 +16,15 @@ import {
   type WorkSegment,
 } from '../types';
 import { DEFAULT_UI_THEME, UI_THEMES, resolveUiTheme } from '../themes';
+import {
+  TimerIcon,
+  CoffeeIcon,
+  SparklesIcon,
+  SettingsIcon as SettingsMenuIcon,
+  LaptopIcon,
+  ClockIcon,
+  AchievementsIcon,
+} from '../components/Common/Icons';
 import './Settings.css';
 
 const MAX_SEGMENTS = 12;
@@ -699,18 +708,29 @@ export function Settings() {
               </select>
             </div>
             <div className="settings-nav-buttons">
-              {sectionDefs.map((section) => (
-                <button
-                  key={section.id}
-                  type="button"
-                  className={`settings-nav-button settings-nav-button--${section.id}${
-                    activeSection === section.id ? ' is-active' : ''
-                  }`}
-                  onClick={() => setActiveSection(section.id)}
-                >
-                  {section.label}
-                </button>
-              ))}
+              {sectionDefs.map((section) => {
+                let sectionIcon = <SettingsMenuIcon size={18} />;
+                if (section.id === 'timer') sectionIcon = <TimerIcon size={18} />;
+                else if (section.id === 'reminder') sectionIcon = <CoffeeIcon size={18} />;
+                else if (section.id === 'appearance') sectionIcon = <SparklesIcon size={18} />;
+                else if (section.id === 'macos') sectionIcon = <LaptopIcon size={18} />;
+                else if (section.id === 'language') sectionIcon = <ClockIcon size={18} />;
+                else if (section.id === 'about') sectionIcon = <AchievementsIcon size={18} />;
+
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    className={`settings-nav-button settings-nav-button--${section.id}${
+                      activeSection === section.id ? ' is-active' : ''
+                    }`}
+                    onClick={() => setActiveSection(section.id)}
+                  >
+                    <span className="settings-nav-icon">{sectionIcon}</span>
+                    <span>{section.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </nav>
 

@@ -35,7 +35,7 @@ const BreakAchievementIcon = (props: SVGProps<SVGSVGElement>) => (
     xmlns="http://www.w3.org/2000/svg"
     width="1em"
     height="1em"
-    strokeWidth={1.6}
+    strokeWidth={1.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     stroke="currentColor"
@@ -43,9 +43,12 @@ const BreakAchievementIcon = (props: SVGProps<SVGSVGElement>) => (
     focusable="false"
     {...props}
   >
-    <path d="M4 8H14V13C14 15.7614 11.7614 18 9 18H7C4.23858 18 2 15.7614 2 13V8H4Z" />
-    <path d="M14 9H17C18.6569 9 20 10.3431 20 12C20 13.6569 18.6569 15 17 15H14" />
-    <path d="M6 4H12" />
+    <path d="M10 2v2" />
+    <path d="M14 2v2" />
+    <path d="M16 8a1 1 0 0 1 1 1v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h12Z" />
+    <path d="M6 2v2" />
+    <path d="M17 11h1a2 2 0 0 0 0-4h-1" />
+    <path d="M4 19h14" />
   </svg>
 );
 
@@ -56,7 +59,7 @@ const WorkAchievementIcon = (props: SVGProps<SVGSVGElement>) => (
     xmlns="http://www.w3.org/2000/svg"
     width="1em"
     height="1em"
-    strokeWidth={1.6}
+    strokeWidth={1.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     stroke="currentColor"
@@ -64,8 +67,7 @@ const WorkAchievementIcon = (props: SVGProps<SVGSVGElement>) => (
     focusable="false"
     {...props}
   >
-    <circle cx="12" cy="12" r="7" />
-    <path d="M9 12L11 14L15 10" />
+    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
   </svg>
 );
 
@@ -76,7 +78,7 @@ const AutostartAchievementIcon = (props: SVGProps<SVGSVGElement>) => (
     xmlns="http://www.w3.org/2000/svg"
     width="1em"
     height="1em"
-    strokeWidth={1.6}
+    strokeWidth={1.75}
     strokeLinecap="round"
     strokeLinejoin="round"
     stroke="currentColor"
@@ -84,8 +86,7 @@ const AutostartAchievementIcon = (props: SVGProps<SVGSVGElement>) => (
     focusable="false"
     {...props}
   >
-    <path d="M12 3V11" />
-    <path d="M8.5 5.5C6.23858 6.96133 4.75 9.51223 4.75 12.4C4.75 16.6421 8.10786 20 12.35 20C16.5921 20 19.95 16.6421 19.95 12.4C19.95 9.51223 18.4614 6.96133 16.2 5.5" />
+    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
   </svg>
 );
 

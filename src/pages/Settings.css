@@ -76,6 +76,22 @@
   box-shadow: var(--nav-active-shadow);
 }
 
+.settings-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  opacity: 0.85;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.settings-nav-button:hover .settings-nav-icon,
+.settings-nav-button.is-active .settings-nav-icon {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
 .settings-nav-button--timer {
   --nav-hover-bg: rgba(59, 130, 246, 0.12);
   --nav-active-bg: rgba(59, 130, 246, 0.2);

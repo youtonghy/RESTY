@@ -6,10 +6,9 @@
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
   display: flex;
-  /* Align nav buttons to the right on mobile as well */
   justify-content: flex-end;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-sm) var(--spacing-lg);
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
   z-index: 1000;
   box-shadow: var(--shadow-md);
 }
@@ -18,54 +17,76 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-sm);
-  border: none;
-  border-radius: var(--radius-md);
+  padding: 0.55rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg, 12px);
   background: transparent;
   text-decoration: none;
   color: var(--color-text-secondary);
   font: inherit;
-  transition: all 0.2s;
-  min-width: 56px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 44px;
+  height: 44px;
   cursor: pointer;
   --nav-accent: var(--color-primary);
-  --nav-accent-bg: rgba(59, 130, 246, 0.18);
+  --nav-accent-bg: var(--color-primary-subtle, rgba(59, 130, 246, 0.12));
 }
 
 .nav-item:hover {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
+  transform: translateY(-1px);
+}
+
+.nav-item:active {
+  transform: scale(0.96);
 }
 
 .nav-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--nav-accent);
+  width: 1.35rem;
+  height: 1.35rem;
+  color: currentColor;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.nav-item:hover .nav-icon {
+  transform: scale(1.08);
 }
 
 .nav-item--dashboard {
   --nav-accent: var(--color-primary);
-  --nav-accent-bg: rgba(59, 130, 246, 0.18);
+  --nav-accent-bg: rgba(59, 130, 246, 0.14);
+}
+
+.nav-item--daily-report {
+  --nav-accent: #06b6d4;
+  --nav-accent-bg: rgba(6, 182, 212, 0.14);
 }
 
 .nav-item--analytics {
   --nav-accent: var(--color-success);
-  --nav-accent-bg: rgba(16, 185, 129, 0.18);
-}
-
-.nav-item--settings {
-  --nav-accent: var(--color-warning);
-  --nav-accent-bg: rgba(245, 158, 11, 0.18);
+  --nav-accent-bg: rgba(16, 185, 129, 0.14);
 }
 
 .nav-item--achievements {
-  --nav-accent: #f97316;
-  --nav-accent-bg: rgba(249, 115, 22, 0.2);
+  --nav-accent: #f59e0b;
+  --nav-accent-bg: rgba(245, 158, 11, 0.14);
+}
+
+.nav-item--settings {
+  --nav-accent: #8b5cf6;
+  --nav-accent-bg: rgba(139, 92, 246, 0.14);
 }
 
 .nav-item.active {
   color: var(--nav-accent);
   background: var(--nav-accent-bg);
+  border-color: rgba(var(--nav-accent), 0.3);
+  box-shadow: 0 2px 8px -2px var(--nav-accent);
+}
+
+.nav-item.active .nav-icon {
+  color: var(--nav-accent);
 }
 
 .nav-item.active:hover {
@@ -80,10 +101,9 @@
     background: transparent;
     border: none;
     box-shadow: none;
-    /* Right-align nav buttons on desktop */
     justify-content: flex-end;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-xs) var(--spacing-lg);
-    margin-bottom: calc(var(--spacing-sm) + var(--spacing-xs));
+    gap: 0.5rem;
+    padding: 0.25rem 1.5rem;
+    margin-bottom: 0.75rem;
   }
 }
