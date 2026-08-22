@@ -45,6 +45,11 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* Theme extension hook: future UI themes override design tokens in this scope. */
+[data-ui-theme='classic'] {
+  --ui-theme-id: classic;
+}
+
 [data-theme='dark'] {
   --color-background: #111827;
   --color-surface: #1f2937;

@@ -16,7 +16,7 @@ RESTY 是一款跨平台的视力保护提醒工具，通过智能计时器帮�
 
 - **智能番茄计时**：自定义工作/休息时长、自动阶段切换、支持暂停、继续、跳过与延长等操作。
 - **多模式提醒**：提供全屏强制休息与悬浮提醒两种模式，悬浮提醒支持透明度调节。
-- **个性化体验**：内置亮色、暗色、跟随系统三种主题，支持 en-US、en-GB、zh-CN、zh-TW 即时切换。
+- **个性化体验**：支持独立的界面主题与亮色、暗色、跟随系统三种颜色模式，并支持 en-US、en-GB、zh-CN、zh-TW 即时切换。
 - **数据追踪**：使用本地 JSON 文件记录会话历史、完成率与用眼行为统计，为健康习惯提供量化反馈。
 - **系统集成**：桌面版本支持托盘控制、开机自启动、窗口生命周期管理等多项原生能力。
 
@@ -32,7 +32,7 @@ RESTY 是一款跨平台的视力保护提醒工具，通过智能计时器帮�
 
 - **计时**：固定或分段工作节奏、工作时长、休息时长、强制休息、心流模式、更多休息。
 - **提醒**：显示模式、全屏画面、悬浮位置、悬浮透明度、休息前通知、休息音乐。
-- **外观**：主题、语言。
+- **外观**：界面主题、颜色模式、语言。
 - **系统**：开机启动、静默开机启动、macOS 菜单栏模式、自动静默更新、数据导入导出。
 - **数据**：会话统计、导入/导出配置、清除历史记录。
 
@@ -89,7 +89,7 @@ RESTY is a cross-platform eye-care companion that keeps you on a healthy work–
 
 - **Adaptive Pomodoro Timer**: configure focus and break durations, automatic phase switching, pause/resume/skip/extend controls, and a precise low-overhead timing loop.
 - **Flexible Reminder Surfaces**: choose between full-screen enforced breaks or floating overlays, and tune floating-window opacity.
-- **Personalised Experience**: light/dark/system themes and in-app language switching for en-US, en-GB, zh-CN, and zh-TW.
+- **Personalised Experience**: independent interface themes, light/dark/system colour modes, and in-app language switching for en-US, en-GB, zh-CN, and zh-TW.
 - **Insightful Analytics**: JSON-backed session history, completion-rate tracking, and work-versus-rest analytics that reinforce healthy habits.
 - **Desktop Integration**: tray controls, launch-on-startup, window lifecycle management, and multi-surface support when running natively.
 
@@ -105,7 +105,7 @@ RESTY is a cross-platform eye-care companion that keeps you on a healthy work–
 
 - **Timer**: fixed or segmented cadence, focus length, break length, enforced breaks, flow mode, and more-rest accounting.
 - **Reminder**: display mode, fullscreen scene, floating position, floating opacity, pre-break notification, and rest music.
-- **Appearance**: theme and language.
+- **Appearance**: interface theme, colour mode, and language.
 - **System**: auto-launch, silent auto-launch, macOS menu-bar mode, silent updates, and data transfer.
 - **Data**: session analytics, import/export, history management.
 

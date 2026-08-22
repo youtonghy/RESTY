@@ -40,6 +40,7 @@ export interface Settings {
 
   // Appearance
   theme: Theme;
+  uiTheme: string;
 
   // System
   autostart: boolean;
@@ -145,6 +146,7 @@ export const DEFAULT_SETTINGS: Settings = {
   restMusicDirectory: '',
   restStartSoonNotificationEnabled: false,
   theme: 'auto',
+  uiTheme: 'classic',
   autostart: false,
   silentAutostart: false,
   autoSilentUpdateEnabled: false,

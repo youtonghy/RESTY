@@ -156,7 +156,12 @@
     },
     "appearance": {
       "title": "Appearance",
-      "theme": "Theme",
+      "uiTheme": "Interface theme",
+      "uiThemeHint": "Additional interface themes can be selected here when installed.",
+      "uiThemes": {
+        "classic": "Classic"
+      },
+      "colorMode": "Color mode",
       "light": "Light",
       "dark": "Dark",
       "auto": "Auto"

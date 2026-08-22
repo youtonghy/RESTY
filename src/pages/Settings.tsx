@@ -15,6 +15,7 @@ import {
   type Settings as SettingsType,
   type WorkSegment,
 } from '../types';
+import { DEFAULT_UI_THEME, UI_THEMES, resolveUiTheme } from '../themes';
 import './Settings.css';
 
 const MAX_SEGMENTS = 12;
@@ -111,6 +112,7 @@ const enforceTrayDefaults = (settings: SettingsType): SettingsType => {
       settings.restStartSoonNotificationEnabled ??
       DEFAULT_SETTINGS.restStartSoonNotificationEnabled,
     disableAnalytics: settings.disableAnalytics ?? DEFAULT_SETTINGS.disableAnalytics,
+    uiTheme: settings.uiTheme ?? DEFAULT_UI_THEME,
     segmentedWorkEnabled:
       (settings.segmentedWorkEnabled ?? false) && normalizedSegments.length > 0,
     workSegments: normalizedSegments,
@@ -1143,26 +1145,48 @@ export function Settings() {
               <section id="settings-appearance" className="settings-card settings-section">
                 <h2 className="card-header">{t('settings.appearance.title')}</h2>
 
-              <div className="form-group">
-                <label htmlFor="theme">{t('settings.appearance.theme')}</label>
-                <select
-                  id="theme"
-                  className="input"
-                  value={localSettings.theme}
-                  onChange={(e) => {
-                    const next = {
-                      ...localSettings,
-                      theme: e.target.value as 'light' | 'dark' | 'auto',
-                    } as SettingsType;
-                    setLocalSettings(next);
-                    saveSettingsAuto(next);
-                  }}
-                >
-                  <option value="light">{t('settings.appearance.light')}</option>
-                  <option value="dark">{t('settings.appearance.dark')}</option>
-                  <option value="auto">{t('settings.appearance.auto')}</option>
-                </select>
-              </div>
+                <div className="form-group">
+                  <label htmlFor="ui-theme">{t('settings.appearance.uiTheme')}</label>
+                  <select
+                    id="ui-theme"
+                    className="input"
+                    value={resolveUiTheme(localSettings.uiTheme)}
+                    disabled={UI_THEMES.length === 1}
+                    onChange={(event) => {
+                      const next = { ...localSettings, uiTheme: event.target.value };
+                      setLocalSettings(next);
+                      void saveSettingsAuto(next);
+                    }}
+                  >
+                    {UI_THEMES.map((uiTheme) => (
+                      <option key={uiTheme.id} value={uiTheme.id}>
+                        {t(uiTheme.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="helper-text">{t('settings.appearance.uiThemeHint')}</p>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="theme">{t('settings.appearance.colorMode')}</label>
+                  <select
+                    id="theme"
+                    className="input"
+                    value={localSettings.theme}
+                    onChange={(event) => {
+                      const next = {
+                        ...localSettings,
+                        theme: event.target.value as 'light' | 'dark' | 'auto',
+                      } as SettingsType;
+                      setLocalSettings(next);
+                      void saveSettingsAuto(next);
+                    }}
+                  >
+                    <option value="light">{t('settings.appearance.light')}</option>
+                    <option value="dark">{t('settings.appearance.dark')}</option>
+                    <option value="auto">{t('settings.appearance.auto')}</option>
+                  </select>
+                </div>
               </section>
             )}
 

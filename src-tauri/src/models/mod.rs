@@ -39,6 +39,10 @@ fn default_rest_start_soon_notification_enabled() -> bool {
     false
 }
 
+fn default_ui_theme() -> String {
+    "classic".to_string()
+}
+
 fn default_segment_repeat() -> u32 {
     1
 }
@@ -162,6 +166,8 @@ pub struct Settings {
 
     // Appearance
     pub theme: Theme,
+    #[serde(default = "default_ui_theme")]
+    pub ui_theme: String,
 
     // System
     pub autostart: bool,
@@ -202,6 +208,7 @@ impl Default for Settings {
             rest_music_directory: rest_music_directory_default(),
             rest_start_soon_notification_enabled: default_rest_start_soon_notification_enabled(),
             theme: Theme::Auto,
+            ui_theme: default_ui_theme(),
             autostart: false,
             silent_autostart: false,
             auto_silent_update_enabled: false,
@@ -285,4 +292,34 @@ pub struct SessionsBounds {
 pub struct AnalyticsQuery {
     pub start_date: DateTime<Utc>,
     pub end_date: DateTime<Utc>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+    use serde_json::json;
+
+    #[test]
+    fn legacy_settings_default_ui_theme_to_classic() {
+        let legacy = json!({
+            "workDuration": 25,
+            "breakDuration": 5,
+            "enableForceBreak": false,
+            "workSegments": [{"workMinutes": 25, "breakMinutes": 5}],
+            "reminderMode": "fullscreen",
+            "floatingPosition": "top-right",
+            "opacity": 95,
+            "theme": "auto",
+            "autostart": false,
+            "minimizeToTray": true,
+            "closeToTray": true,
+            "language": "en-US",
+            "version": "0.1.0",
+            "updatedAt": "2026-01-01T00:00:00Z"
+        });
+
+        let settings: Settings =
+            serde_json::from_value(legacy).expect("legacy settings should load");
+        assert_eq!(settings.ui_theme, "classic");
+    }
 }

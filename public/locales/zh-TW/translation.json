@@ -155,7 +155,12 @@
     },
     "appearance": {
       "title": "外觀",
-      "theme": "主題",
+      "uiTheme": "介面主題",
+      "uiThemeHint": "安裝更多介面主題後，可在此處手動選擇。",
+      "uiThemes": {
+        "classic": "經典"
+      },
+      "colorMode": "色彩模式",
       "light": "淺色",
       "dark": "深色",
       "auto": "自動"

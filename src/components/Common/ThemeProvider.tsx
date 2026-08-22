@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useAppStore } from '../../store';
 import type { Theme } from '../../types';
+import { resolveUiTheme } from '../../themes';
 import { updateTrayIconTheme } from '../../utils/tray';
 
 interface ThemeContextType {
@@ -16,6 +17,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const themePreference = useAppStore((state) => state.settings.theme);
+  const uiThemePreference = useAppStore((state) => state.settings.uiTheme);
   const setSettings = useAppStore((state) => state.setSettings);
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
@@ -46,6 +48,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     mediaQuery.addEventListener('change', handler);
     return () => mediaQuery.removeEventListener('change', handler);
   }, [themePreference]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ui-theme', resolveUiTheme(uiThemePreference));
+  }, [uiThemePreference]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (window as { __TAURI__?: unknown }).__TAURI__) {

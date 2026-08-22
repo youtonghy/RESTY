@@ -55,6 +55,7 @@ export const useAppStore = create<AppStore>((set) => ({
       }
       merged.autoSilentUpdateEnabled =
         merged.autoSilentUpdateEnabled ?? DEFAULT_SETTINGS.autoSilentUpdateEnabled;
+      merged.uiTheme = merged.uiTheme ?? DEFAULT_SETTINGS.uiTheme;
       merged.macosMenuBarOnly =
         merged.macosMenuBarOnly ?? DEFAULT_SETTINGS.macosMenuBarOnly;
       merged.restStartSoonNotificationEnabled =

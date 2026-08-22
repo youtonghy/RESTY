@@ -155,7 +155,12 @@
     },
     "appearance": {
       "title": "外观",
-      "theme": "主题",
+      "uiTheme": "界面主题",
+      "uiThemeHint": "安装更多界面主题后，可在此处手动选择。",
+      "uiThemes": {
+        "classic": "经典"
+      },
+      "colorMode": "颜色模式",
       "light": "浅色",
       "dark": "深色",
       "auto": "自动"
