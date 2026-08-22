@@ -152,11 +152,10 @@ export async function getRestMusicFiles(): Promise<string[]> {
 /** 检查是否已启用开机自启。 */
 export async function isAutostartEnabled(): Promise<boolean> {
   try {
-    return await invokeWithDebug<boolean>('plugin:autostart|isEnabled');
+    return await invokeWithDebug<boolean>('plugin:autostart|is_enabled');
   } catch (_) {
     try {
-      // Tauri v1 风格命名回退。
-      return await invokeWithDebug<boolean>('plugin:autostart|is_enabled');
+      return await invokeWithDebug<boolean>('plugin:autostart|isEnabled');
     } catch (err) {
       console.warn('isAutostartEnabled failed:', err);
       return false;
