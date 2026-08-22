@@ -25,6 +25,7 @@ import {
   type GridMetrics,
   type LayoutItem,
 } from "./dashboardDrag";
+import { XIcon } from "../components/Common/Icons";
 import "./Dashboard.css";
 
 type SlotType = Extract<TimerPhase, "work" | "break">;
@@ -3625,7 +3626,7 @@ function DraggableCard({
               }}
               aria-label={styleModalCloseLabel}
             >
-              ×
+              <XIcon size={16} />
             </button>
           </div>
           <div className="card-style-modal-body">
@@ -3706,7 +3707,7 @@ function DraggableCard({
           }}
           aria-label={removeLabel}
         >
-          ×
+          <XIcon size={14} />
         </button>
       )}
       {portaledStyleModal}
