@@ -25,7 +25,9 @@
 
   /* 浅色模式表面与背景 */
   --color-background: #f8fafc;
+  --color-background-glass: rgba(248, 250, 252, 0.85);
   --color-surface: #ffffff;
+  --color-surface-glass: rgba(255, 255, 255, 0.85);
   --color-surface-hover: #f1f5f9;
   --color-surface-secondary: #f8fafc;
   --color-surface-muted: #f1f5f9;
@@ -79,7 +81,9 @@
 
   /* 高级暗黑底色 (Obsidian / Zinc 950) */
   --color-background: #09090b;
+  --color-background-glass: rgba(9, 9, 11, 0.85);
   --color-surface: #141417;
+  --color-surface-glass: rgba(20, 20, 23, 0.85);
   --color-surface-hover: #1e1e24;
   --color-surface-secondary: #18181d;
   --color-surface-muted: #1a1a20;
@@ -274,7 +278,7 @@
 
 /* 应用标题栏 (App Titlebar) */
 [data-ui-theme='modern'] .app-titlebar {
-  background: var(--color-surface);
+  background: var(--color-surface-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--color-border);
@@ -296,7 +300,7 @@
 
 /* 底部/桌面导航栏 (Navigation Rail & Tabs) */
 [data-ui-theme='modern'] .navigation {
-  background: var(--color-surface);
+  background: var(--color-surface-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--color-border);
