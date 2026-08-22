@@ -2253,9 +2253,15 @@ export function Dashboard({
       if (!entry) return;
 
       const width = entry.contentRect.width;
+      if (width <= 0) return;
+
       const viewportWidth =
         typeof window !== "undefined" ? window.innerWidth : width;
-      const gap = Math.round(Math.max(18, Math.min(28, viewportWidth * 0.02)));
+      const viewportHeight =
+        typeof window !== "undefined" ? window.innerHeight : 900;
+      const gap = Math.round(
+        Math.max(12, Math.min(26, viewportWidth * 0.016)),
+      );
       const columnGap = gap;
       const rowGap = gap;
       const baseWidth = (width - columnGap * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
@@ -2265,14 +2271,30 @@ export function Dashboard({
           Number.isFinite(baseWidth) && baseWidth > 0
             ? baseWidth
             : previous.trackWidth || FALLBACK_TRACK_SIZE;
-        const trackSize = Math.max(1, Math.floor(candidate));
+        const trackWidth = Math.max(1, Math.floor(candidate));
+
+        let trackHeight = trackWidth;
+        if (isReadOnly) {
+          const maxRows = 4;
+          const availableHeight = Math.max(240, viewportHeight - 140);
+          const maxTrackHeightByViewport = Math.floor(
+            (availableHeight - rowGap * (maxRows - 1)) / maxRows,
+          );
+          if (
+            maxTrackHeightByViewport > 30 &&
+            maxTrackHeightByViewport < trackHeight
+          ) {
+            trackHeight = maxTrackHeightByViewport;
+          }
+        }
+
         const next = {
-          trackWidth: trackSize,
-          trackHeight: trackSize,
+          trackWidth,
+          trackHeight,
           columnGap,
           rowGap,
-          columnSpan: trackSize + columnGap,
-          rowSpan: trackSize + rowGap,
+          columnSpan: trackWidth + columnGap,
+          rowSpan: trackHeight + rowGap,
         };
 
         return previous.trackWidth === next.trackWidth &&
@@ -2289,7 +2311,7 @@ export function Dashboard({
     observer.observe(node);
 
     return () => observer.disconnect();
-  }, []);
+  }, [isReadOnly]);
 
   const gridStyle: CSSProperties = useMemo(
     () => ({
