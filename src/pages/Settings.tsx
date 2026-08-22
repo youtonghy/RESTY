@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getVersion } from '@tauri-apps/api/app';
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener';
 import { confirm as confirmDialog, open, save } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +28,13 @@ import {
   AchievementsIcon,
   SunIcon,
   MoonIcon,
+  PlusIcon,
+  TrashIcon,
+  ExternalLinkIcon,
+  GithubIcon,
 } from '../components/Common/Icons';
+import iconLight from '../../src-tauri/icons/128x128.png';
+import iconDark from '../../src-tauri/icons/128x128Night.png';
 import './Settings.css';
 
 const MAX_SEGMENTS = 12;
@@ -203,6 +210,22 @@ export function Settings() {
     useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    if (!appVersion) {
+      getVersion()
+        .then((ver) => {
+          if (ver && isMountedRef.current) {
+            useAppStore.getState().setAppVersion(ver);
+          }
+        })
+        .catch(() => {
+          if (isMountedRef.current) {
+            useAppStore.getState().setAppVersion('0.2.1');
+          }
+        });
+    }
+  }, [appVersion]);
   const sectionDefs = useMemo<SettingsSection[]>(
     () => {
       const sections: SettingsSection[] = [
@@ -675,6 +698,17 @@ export function Settings() {
     }
   }, []);
 
+  const handleOpenGithub = useCallback(async () => {
+    try {
+      await openUrl('https://github.com/youtonghy/RESTY');
+    } catch (error) {
+      console.error('Failed to open GitHub repository:', error);
+      if (typeof window !== 'undefined') {
+        window.open('https://github.com/youtonghy/RESTY', '_blank', 'noopener,noreferrer');
+      }
+    }
+  }, []);
+
   const isSegmented = localSettings.segmentedWorkEnabled;
 
   // 页面布局：左侧导航 + 右侧分区表单
@@ -854,65 +888,71 @@ export function Settings() {
                   <div className="segment-list">
                     {localSettings.workSegments.map((segment, index) => (
                       <div key={`segment-${index}`} className="segment-row">
-                        <div className="segment-label">
+                        <div className="segment-row-badge">
                           <Badge variant="primary-light" size="default">
                             {t('settings.timer.segmented.segmentLabel', { index: index + 1 })}
                           </Badge>
                         </div>
-                        <div className="segment-field">
-                          <label htmlFor={`segment-work-${index}`}>
-                            {t('settings.timer.segmented.work')}
-                          </label>
-                          <input
-                            id={`segment-work-${index}`}
-                            type="number"
-                            className="input"
-                            value={segment.workMinutes}
-                            min={1}
-                            max={MAX_DURATION_MINUTES}
-                            onChange={(e) =>
-                              handleSegmentChange(index, 'workMinutes', toInt(e.target.value))
-                            }
-                            onBlur={handleSegmentBlur}
-                          />
-                        </div>
-                        <div className="segment-field">
-                          <label htmlFor={`segment-break-${index}`}>
-                            {t('settings.timer.segmented.break')}
-                          </label>
-                          <input
-                            id={`segment-break-${index}`}
-                            type="number"
-                            className="input"
-                            value={segment.breakMinutes}
-                            min={1}
-                            max={MAX_DURATION_MINUTES}
-                            onChange={(e) =>
-                              handleSegmentChange(index, 'breakMinutes', toInt(e.target.value))
-                            }
-                            onBlur={handleSegmentBlur}
-                          />
-                        </div>
-                        <div className="segment-field">
-                          <label htmlFor={`segment-repeat-${index}`}>
-                            {t('settings.timer.segmented.repeat')}
-                          </label>
-                          <div className="segment-repeat-input">
-                            <input
-                              id={`segment-repeat-${index}`}
-                              type="number"
-                              className="input"
-                              value={segment.repeat}
-                              min={1}
-                              max={MAX_REPEAT}
-                              onChange={(e) =>
-                                handleSegmentChange(index, 'repeat', toInt(e.target.value))
-                              }
-                              onBlur={handleSegmentBlur}
-                            />
-                            <span className="segment-repeat-suffix">
-                              {t('settings.timer.segmented.repeatSuffix')}
+                        <div className="segment-row-fields">
+                          <div className="segment-field">
+                            <span className="segment-field-label">
+                              {t('settings.timer.segmented.work')}
                             </span>
+                            <div className="segment-input-wrapper">
+                              <input
+                                id={`segment-work-${index}`}
+                                type="number"
+                                className="input segment-input"
+                                value={segment.workMinutes}
+                                min={1}
+                                max={MAX_DURATION_MINUTES}
+                                onChange={(e) =>
+                                  handleSegmentChange(index, 'workMinutes', toInt(e.target.value))
+                                }
+                                onBlur={handleSegmentBlur}
+                              />
+                            </div>
+                          </div>
+                          <div className="segment-field">
+                            <span className="segment-field-label">
+                              {t('settings.timer.segmented.break')}
+                            </span>
+                            <div className="segment-input-wrapper">
+                              <input
+                                id={`segment-break-${index}`}
+                                type="number"
+                                className="input segment-input"
+                                value={segment.breakMinutes}
+                                min={1}
+                                max={MAX_DURATION_MINUTES}
+                                onChange={(e) =>
+                                  handleSegmentChange(index, 'breakMinutes', toInt(e.target.value))
+                                }
+                                onBlur={handleSegmentBlur}
+                              />
+                            </div>
+                          </div>
+                          <div className="segment-field">
+                            <span className="segment-field-label">
+                              {t('settings.timer.segmented.repeat')}
+                            </span>
+                            <div className="segment-input-wrapper">
+                              <input
+                                id={`segment-repeat-${index}`}
+                                type="number"
+                                className="input segment-input"
+                                value={segment.repeat}
+                                min={1}
+                                max={MAX_REPEAT}
+                                onChange={(e) =>
+                                  handleSegmentChange(index, 'repeat', toInt(e.target.value))
+                                }
+                                onBlur={handleSegmentBlur}
+                              />
+                              <span className="segment-unit">
+                                {t('settings.timer.segmented.repeatSuffix', { defaultValue: '次' })}
+                              </span>
+                            </div>
                           </div>
                         </div>
                         <button
@@ -920,8 +960,11 @@ export function Settings() {
                           className="segment-remove-button"
                           onClick={() => handleRemoveSegment(index)}
                           disabled={localSettings.workSegments.length <= 1}
+                          title={t('settings.timer.segmented.remove')}
+                          aria-label={t('settings.timer.segmented.remove')}
                         >
-                          {t('settings.timer.segmented.remove')}
+                          <TrashIcon size={14} />
+                          <span>{t('settings.timer.segmented.remove')}</span>
                         </button>
                       </div>
                     ))}
@@ -933,7 +976,8 @@ export function Settings() {
                       onClick={handleAddSegment}
                       disabled={localSettings.workSegments.length >= MAX_SEGMENTS}
                     >
-                      {t('settings.timer.segmented.add')}
+                      <PlusIcon size={15} />
+                      <span>{t('settings.timer.segmented.add')}</span>
                     </button>
                   </div>
                 </div>
@@ -1533,32 +1577,78 @@ export function Settings() {
 
             {/* About */}
             {activeSection === 'about' && (
-              <section id="settings-about" className="settings-card settings-section">
-                <h2 className="card-header">{t('settings.about.title')}</h2>
-                <dl className="about-list">
-                  <div className="about-item">
-                    <dt className="about-label">{t('settings.about.software')}</dt>
-                    <dd className="about-value">{t('app.name')}</dd>
+              <section id="settings-about" className="settings-card settings-section about-section">
+                <div className="about-hero">
+                  <div className="about-app-icon-wrapper">
+                    <img
+                      src={localSettings.theme === 'dark' ? iconDark : iconLight}
+                      alt="RESTY"
+                      className="about-app-icon"
+                    />
                   </div>
-                  <div className="about-item">
-                    <dt className="about-label">{t('settings.about.author')}</dt>
-                    <dd className="about-value">youtonghy</dd>
+                  <div className="about-hero-details">
+                    <div className="about-title-row">
+                      <h2 className="about-app-name">{t('app.name')}</h2>
+                      <Badge variant="primary-light" size="default">
+                        v{appVersion || '0.2.1'}
+                      </Badge>
+                    </div>
+                    <p className="about-app-tagline">
+                      {t('app.description', { defaultValue: '极简温和的定时休息与用眼健康提醒助手' })}
+                    </p>
                   </div>
-                  <div className="about-item">
-                    <dt className="about-label">{t('settings.about.website')}</dt>
-                    <dd className="about-value">
-                      <button type="button" className="link-button" onClick={handleOpenWebsite}>
-                        https://resty.tokisantike.net
-                      </button>
-                    </dd>
+                </div>
+
+                <div className="about-details-card">
+                  <div className="about-detail-row">
+                    <span className="about-detail-label">{t('settings.about.software')}</span>
+                    <span className="about-detail-value font-medium">{t('app.name')}</span>
                   </div>
-                  <div className="about-item">
-                    <dt className="about-label">{t('settings.about.version')}</dt>
-                    <dd className="about-value">
-                      {appVersion ?? t('settings.about.versionUnknown')}
-                    </dd>
+                  <div className="about-detail-row">
+                    <span className="about-detail-label">{t('settings.about.author')}</span>
+                    <span className="about-detail-value">youtonghy</span>
                   </div>
-                </dl>
+                  <div className="about-detail-row">
+                    <span className="about-detail-label">{t('settings.about.website')}</span>
+                    <button
+                      type="button"
+                      className="about-link-action"
+                      onClick={handleOpenWebsite}
+                    >
+                      <span>https://resty.tokisantike.net</span>
+                      <ExternalLinkIcon size={13} />
+                    </button>
+                  </div>
+                  <div className="about-detail-row">
+                    <span className="about-detail-label">{t('settings.about.version')}</span>
+                    <span className="about-detail-value font-mono">
+                      {appVersion || '0.2.1'}
+                    </span>
+                  </div>
+                  <div className="about-detail-row">
+                    <span className="about-detail-label">License</span>
+                    <span className="about-detail-value">MIT Open Source</span>
+                  </div>
+                </div>
+
+                <div className="about-actions-row">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleOpenWebsite}
+                  >
+                    <ExternalLinkIcon size={14} />
+                    <span>{t('settings.about.visitWebsite', { defaultValue: '官方网站' })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleOpenGithub}
+                  >
+                    <GithubIcon size={14} />
+                    <span>GitHub</span>
+                  </button>
+                </div>
               </section>
             )}
 

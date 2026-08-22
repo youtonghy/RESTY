@@ -514,15 +514,18 @@ function App() {
 
   useEffect(() => {
     if (isSpecialWindow) return;
-    if (import.meta.env.DEV) {
-      debugLog('updates', 'skip update check in dev');
-      return;
-    }
 
     const checkForUpdates = async () => {
       try {
         const currentVersion = await getVersion();
-        setAppVersion(currentVersion);
+        if (currentVersion) {
+          setAppVersion(currentVersion);
+        }
+
+        if (import.meta.env.DEV) {
+          debugLog('updates', 'skip update check in dev');
+          return;
+        }
 
         const shouldRunAutoSilentUpdate =
           isWindowsPlatform() && settings.autoSilentUpdateEnabled;
