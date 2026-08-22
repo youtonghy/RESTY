@@ -1,53 +1,58 @@
 /* ==========================================================================
    RESTY Modern UI Theme
-   协同架构：基础原子件（shadcn 规范）+ 复杂业务件（ReUI 模式）
+   ReUI & Shadcn 官方推荐现代极简设计规范
+   - 零毛玻璃发光 (No Glassmorphism & No Glow)
+   - ReUI 官方推荐深色模式 (Zinc 950 / 900 / 800 灰阶体系)
+   - 精炼 1px 微边框、纯色微阴影与标准 Ghost 侧边栏
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. 基础设计令牌 (Design Tokens) - 默认与浅色模式
+   1. 浅色模式设计令牌 (Light Mode Design Tokens)
    -------------------------------------------------------------------------- */
 [data-ui-theme='modern'] {
   --ui-theme-id: modern;
 
-  /* 基础色彩：现代化科技蓝主色系 */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-active: #1e40af;
-  --color-primary-subtle: rgba(37, 99, 235, 0.08);
-  --color-primary-glow: rgba(37, 99, 235, 0.22);
+  /* 品牌主色 (Shadcn Primary) */
+  --color-primary: #18181b;
+  --color-primary-hover: #27272a;
+  --color-primary-active: #09090b;
+  --color-primary-subtle: rgba(24, 24, 27, 0.06);
+  --color-primary-glow: rgba(24, 24, 27, 0.15);
 
-  --color-success: #10b981;
-  --color-success-subtle: rgba(16, 185, 129, 0.1);
-  --color-warning: #f59e0b;
-  --color-warning-subtle: rgba(245, 158, 11, 0.12);
-  --color-error: #ef4444;
-  --color-error-subtle: rgba(239, 68, 68, 0.1);
+  --color-success: #16a34a;
+  --color-success-subtle: rgba(22, 163, 74, 0.1);
+  --color-warning: #d97706;
+  --color-warning-subtle: rgba(217, 119, 6, 0.1);
+  --color-danger: #dc2626;
+  --color-error: #dc2626;
+  --color-error-subtle: rgba(220, 38, 38, 0.1);
 
-  /* 浅色模式表面与背景 */
-  --color-background: #f8fafc;
-  --color-background-glass: rgba(248, 250, 252, 0.85);
+  /* 纯净极简浅色背景与表面 */
+  --color-background: #ffffff;
+  --color-background-glass: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-glass: rgba(255, 255, 255, 0.85);
-  --color-surface-hover: #f1f5f9;
-  --color-surface-secondary: #f8fafc;
-  --color-surface-muted: #f1f5f9;
+  --color-surface-glass: #ffffff;
+  --color-surface-hover: #f4f4f5;
+  --color-surface-secondary: #f4f4f5;
+  --color-surface-muted: #f4f4f5;
 
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #64748b;
-  --color-text-tertiary: #94a3b8;
+  --color-text-primary: #09090b;
+  --color-text-secondary: #71717a;
+  --color-text-tertiary: #a1a1aa;
 
-  --color-border: rgba(203, 213, 225, 0.8);
-  --color-border-hover: rgba(148, 163, 184, 0.9);
-  --color-border-subtle: rgba(226, 232, 240, 0.6);
+  /* 精细 1px 微边框 (Zinc 200) */
+  --color-border: #e4e4e7;
+  --color-border-hover: #d4d4d8;
+  --color-border-subtle: #f4f4f5;
 
-  /* 现代化阴影系统 */
-  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 28px -4px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
-  --shadow-xl: 0 20px 40px -8px rgba(15, 23, 42, 0.16);
-  --shadow-glow: 0 0 20px rgba(37, 99, 235, 0.18);
+  /* ReUI 官方微阴影 */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+  --shadow-glow: none;
 
-  /* 现代化圆角系统 */
+  /* 圆角规范 */
   --radius-xs: 0.25rem;  /* 4px */
   --radius-sm: 0.375rem; /* 6px */
   --radius-md: 0.5rem;   /* 8px */
@@ -56,487 +61,270 @@
   --radius-2xl: 1.25rem; /* 20px */
   --radius-full: 9999px;
 
-  /* 现代化排版与过渡 */
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  letter-spacing: -0.011em;
+  /* 字体排版 */
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: -0.01em;
 }
 
 /* --------------------------------------------------------------------------
-   2. 深色模式设计令牌 (Dark Mode Design Tokens)
+   2. 深色模式设计令牌 (ReUI Official Dark Mode Tokens)
    -------------------------------------------------------------------------- */
 [data-theme='dark'][data-ui-theme='modern'],
 [data-ui-theme='modern'][data-theme='dark'] {
-  --color-primary: #3b82f6;
-  --color-primary-hover: #60a5fa;
-  --color-primary-active: #2563eb;
-  --color-primary-subtle: rgba(59, 130, 246, 0.15);
-  --color-primary-glow: rgba(59, 130, 246, 0.3);
+  /* 品牌主色在深色模式下为明亮白/淡色聚焦 */
+  --color-primary: #fafafa;
+  --color-primary-hover: #f4f4f5;
+  --color-primary-active: #e4e4e7;
+  --color-primary-subtle: rgba(250, 250, 250, 0.1);
+  --color-primary-glow: rgba(250, 250, 250, 0.2);
 
-  --color-success: #34d399;
-  --color-success-subtle: rgba(52, 211, 153, 0.15);
-  --color-warning: #fbbf24;
-  --color-warning-subtle: rgba(251, 191, 36, 0.15);
-  --color-error: #f87171;
-  --color-error-subtle: rgba(248, 113, 113, 0.15);
+  --color-success: #22c55e;
+  --color-success-subtle: rgba(34, 197, 94, 0.15);
+  --color-warning: #f59e0b;
+  --color-warning-subtle: rgba(245, 158, 11, 0.15);
+  --color-danger: #ef4444;
+  --color-error: #ef4444;
+  --color-error-subtle: rgba(239, 68, 68, 0.15);
 
-  /* 高级暗黑底色 (Obsidian / Zinc 950) */
+  /* ReUI 官方纯正暗黑层级 (Zinc 950 / 900 / 800) */
   --color-background: #09090b;
-  --color-background-glass: rgba(9, 9, 11, 0.85);
-  --color-surface: #141417;
-  --color-surface-glass: rgba(20, 20, 23, 0.85);
-  --color-surface-hover: #1e1e24;
-  --color-surface-secondary: #18181d;
-  --color-surface-muted: #1a1a20;
+  --color-background-glass: #09090b;
+  --color-surface: #18181b;
+  --color-surface-glass: #18181b;
+  --color-surface-hover: #27272a;
+  --color-surface-secondary: #27272a;
+  --color-surface-muted: #27272a;
 
-  --color-text-primary: #f8fafc;
+  --color-text-primary: #fafafa;
   --color-text-secondary: #a1a1aa;
   --color-text-tertiary: #71717a;
 
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-hover: rgba(255, 255, 255, 0.16);
-  --color-border-subtle: rgba(255, 255, 255, 0.05);
+  /* 深色微边框 (Zinc 800) */
+  --color-border: #27272a;
+  --color-border-hover: #3f3f46;
+  --color-border-subtle: #18181b;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-lg: 0 16px 36px -4px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-xl: 0 24px 52px -6px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --shadow-glow: 0 0 24px rgba(59, 130, 246, 0.28);
+  /* 消除发光，使用纯净微投影 */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.7), 0 2px 4px -2px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8), 0 4px 6px -4px rgba(0, 0, 0, 0.7);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.9);
+  --shadow-glow: none;
 }
 
 /* --------------------------------------------------------------------------
-   3. Shadcn 基础原子件增强 (Atomic UI Components)
+   3. 零毛玻璃发光规则 (No Glassmorphism & No Glow)
    -------------------------------------------------------------------------- */
-
-/* 按钮 (Button) */
-[data-ui-theme='modern'] .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.55rem 1.15rem;
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.25rem;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  position: relative;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  user-select: none;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+[data-ui-theme='modern'] *,
+[data-ui-theme='modern'] *::before,
+[data-ui-theme='modern'] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-[data-ui-theme='modern'] .btn:active {
-  transform: scale(0.98);
-}
-
-[data-ui-theme='modern'] .btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-primary);
-}
-
-/* Primary Button */
-[data-ui-theme='modern'] .btn-primary {
-  background: var(--color-primary);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 100%);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 2px 6px -1px var(--color-primary-glow);
-}
-
-[data-ui-theme='modern'] .btn-primary:hover {
-  background-color: var(--color-primary-hover);
-  box-shadow: 0 4px 14px -2px var(--color-primary-glow);
-  transform: translateY(-1px);
-}
-
-[data-ui-theme='modern'] .btn-primary:active {
-  background-color: var(--color-primary-active);
-  transform: translateY(0) scale(0.98);
-}
-
-/* Secondary Button */
-[data-ui-theme='modern'] .btn-secondary {
-  background-color: var(--color-surface);
-  color: var(--color-text-primary);
+/* --------------------------------------------------------------------------
+   4. 现代极简侧边栏导航 (Ghost Navigation for Settings)
+   -------------------------------------------------------------------------- */
+[data-ui-theme='modern'] .settings-nav {
+  border-radius: var(--radius-xl);
   border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: 0.75rem;
+}
+
+[data-ui-theme='modern'] .settings-nav-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+[data-ui-theme='modern'] .settings-nav-button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+  transform: none !important;
+}
+
+[data-ui-theme='modern'] .settings-nav-button.is-active {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+/* 现代左侧极简 3px 指示条 */
+[data-ui-theme='modern'] .settings-nav-button.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+/* --------------------------------------------------------------------------
+   5. 现代卡片与内容容器 (ReUI Cards)
+   -------------------------------------------------------------------------- */
+[data-ui-theme='modern'] .settings-card,
+[data-ui-theme='modern'] .analytics-card,
+[data-ui-theme='modern'] .achievement-group,
+[data-ui-theme='modern'] .tile-card,
+[data-ui-theme='modern'] .dashboard-card {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.18s ease;
+}
+
+[data-ui-theme='modern'] .tile-card.has-progress {
+  background-color: var(--color-surface);
+}
+
+[data-ui-theme='modern'] .tile-card:hover,
+[data-ui-theme='modern'] .settings-card:hover,
+[data-ui-theme='modern'] .analytics-card:hover,
+[data-ui-theme='modern'] .achievement-group:hover,
+[data-ui-theme='modern'] .dashboard-card:hover {
+  border-color: var(--color-border-hover);
+}
+
+[data-ui-theme='modern'] .tile-primary {
+  color: var(--color-text-primary);
+}
+
+[data-ui-theme='modern'] .tile-label {
+  color: var(--color-text-secondary);
+}
+
+[data-ui-theme='modern'] .tile-icon {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   6. 现代分段选择器与选项卡片 (Visual Option Tiles)
+   -------------------------------------------------------------------------- */
+[data-ui-theme='modern'] .schedule-mode-option,
+[data-ui-theme='modern'] .appearance-choice-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s ease;
+}
+
+[data-ui-theme='modern'] .schedule-mode-option:hover,
+[data-ui-theme='modern'] .appearance-choice-card:hover {
+  border-color: var(--color-border-hover);
+  background: var(--color-surface-hover);
+}
+
+[data-ui-theme='modern'] .schedule-mode-option.is-active,
+[data-ui-theme='modern'] .appearance-choice-card.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-surface-secondary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+/* --------------------------------------------------------------------------
+   7. 现代 Switch 开关 (ReUI Switch)
+   -------------------------------------------------------------------------- */
+[data-ui-theme='modern'] .switch,
+[data-ui-theme='modern'] .toggle-switch {
+  width: 44px;
+  height: 24px;
+}
+
+[data-ui-theme='modern'] .slider,
+[data-ui-theme='modern'] .toggle-slider {
+  background-color: #27272a;
+  border: 1px solid #3f3f46;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+[data-ui-theme='modern'] [data-theme='light'] .slider,
+[data-ui-theme='modern'] [data-theme='light'] .toggle-slider {
+  background-color: #e4e4e7;
+  border: 1px solid #d4d4d8;
+}
+
+[data-ui-theme='modern'] .slider:before,
+[data-ui-theme='modern'] .toggle-slider:before {
+  background-color: #fafafa;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+[data-ui-theme='modern'] .switch input:checked + .slider,
+[data-ui-theme='modern'] .toggle-switch input:checked + .toggle-slider {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+[data-ui-theme='modern'] [data-theme='dark'] .switch input:checked + .slider:before,
+[data-ui-theme='modern'] [data-theme='dark'] .toggle-switch input:checked + .toggle-slider:before {
+  background-color: #09090b;
+}
+
+/* --------------------------------------------------------------------------
+   8. 现代按钮 (ReUI Buttons)
+   -------------------------------------------------------------------------- */
+[data-ui-theme='modern'] .btn,
+[data-ui-theme='modern'] .btn-primary {
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-background);
+  font-weight: 500;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s ease;
+}
+
+[data-ui-theme='modern'] .btn:hover,
+[data-ui-theme='modern'] .btn-primary:hover {
+  opacity: 0.92;
+  transform: none;
+}
+
+[data-ui-theme='modern'] .btn-secondary {
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
   box-shadow: var(--shadow-sm);
 }
 
 [data-ui-theme='modern'] .btn-secondary:hover {
   background-color: var(--color-surface-hover);
   border-color: var(--color-border-hover);
-  color: var(--color-text-primary);
-  transform: translateY(-1px);
+  transform: none;
 }
 
-/* Danger Button */
 [data-ui-theme='modern'] .btn-danger {
-  background-color: var(--color-error);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
-  box-shadow: 0 2px 6px -1px rgba(239, 68, 68, 0.35);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-sm);
 }
 
 [data-ui-theme='modern'] .btn-danger:hover {
-  background-color: #dc2626;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
-  transform: translateY(-1px);
-}
-
-/* 输入框与选择器 (Input & Select) */
-[data-ui-theme='modern'] .input {
-  width: 100%;
-  padding: 0.6rem 0.9rem;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: all 0.18s ease;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-[data-ui-theme='modern'] .input:hover {
-  border-color: var(--color-border-hover);
-}
-
-[data-ui-theme='modern'] .input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-glow), inset 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-[data-ui-theme='modern'] select.input {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 2.5rem;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-text-secondary) 50%),
-    linear-gradient(135deg, var(--color-text-secondary) 50%, transparent 50%);
-  background-position:
-    calc(100% - 1.2rem) calc(50% - 0.15rem),
-    calc(100% - 0.85rem) calc(50% - 0.15rem);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-
-/* 开关组件 (Switch Toggle) */
-[data-ui-theme='modern'] .switch {
-  width: 46px;
-  height: 26px;
-}
-
-[data-ui-theme='modern'] .switch .slider {
-  border-radius: var(--radius-full);
-  background-color: var(--color-border);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .switch .slider::before {
-  height: 20px;
-  width: 20px;
-  left: 2px;
-  top: 2px;
-  background-color: #ffffff;
-  border-radius: var(--radius-full);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .switch input:checked + .slider {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  box-shadow: 0 0 12px var(--color-primary-glow);
-}
-
-[data-ui-theme='modern'] .switch input:checked + .slider::before {
-  transform: translateX(20px);
-}
-
-[data-ui-theme='modern'] .switch input:focus-visible + .slider {
-  box-shadow: 0 0 0 3px var(--color-primary-glow);
-}
-
-/* 卡片 (Card) */
-[data-ui-theme='modern'] .card {
-  background-color: var(--color-surface);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  padding: 1.5rem;
-  box-shadow: var(--shadow-md);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-/* --------------------------------------------------------------------------
-   4. ReUI 复杂业务件协同增强 (Complex Business Shell & Components)
-   -------------------------------------------------------------------------- */
-
-/* 应用标题栏 (App Titlebar) */
-[data-ui-theme='modern'] .app-titlebar {
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-}
-
-[data-ui-theme='modern'] .app-title {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-[data-ui-theme='modern'] .app-subtitle {
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.62rem;
-  opacity: 0.85;
-}
-
-/* 底部/桌面导航栏 (Navigation Rail & Tabs) */
-[data-ui-theme='modern'] .navigation {
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--color-border);
-  gap: 0.5rem;
-}
-
-[data-ui-theme='modern'] .nav-item {
-  border-radius: var(--radius-lg);
-  padding: 0.6rem;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-}
-
-[data-ui-theme='modern'] .nav-item:hover {
-  background-color: var(--color-surface-hover);
-  transform: translateY(-1px);
-}
-
-[data-ui-theme='modern'] .nav-item.active {
-  background: var(--nav-accent-bg);
-  box-shadow: inset 0 0 0 1px var(--nav-accent), 0 2px 8px -2px var(--nav-accent);
-}
-
-[data-ui-theme='modern'] .nav-item.active:hover {
-  background: var(--nav-accent-bg);
-}
-
-/* 仪表盘 (Dashboard Grid & Tile Cards) */
-[data-ui-theme='modern'] .tile-card {
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-md);
-  background: var(--color-surface);
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.24s ease;
-}
-
-[data-ui-theme='modern'] .tile-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
-  border-color: var(--color-border-hover);
-}
-
-[data-ui-theme='modern'] .tile-card:focus-visible {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-glow), var(--shadow-lg);
-}
-
-[data-ui-theme='modern'] .tile-card.has-progress::after {
-  opacity: 0.22;
-  box-shadow: 0 0 24px var(--progress-glow, var(--color-primary-glow));
-}
-
-[data-ui-theme='modern'] .dashboard-add-button,
-[data-ui-theme='modern'] .dashboard-control-button {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .dashboard-add-button:hover,
-[data-ui-theme='modern'] .dashboard-control-button:hover {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
-}
-
-[data-ui-theme='modern'] .dashboard-add-menu {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-xl);
-  backdrop-filter: blur(20px);
-}
-
-/* 统计卡片与分析看板 (Analytics Cards & Metrics) */
-[data-ui-theme='modern'] .analytics-card {
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .analytics-card:hover {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-lg);
-}
-
-[data-ui-theme='modern'] .stat-icon {
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-hover);
-  padding: 0.5rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-[data-ui-theme='modern'] .stat-value {
-  font-feature-settings: 'tnum' 1;
-  letter-spacing: -0.03em;
-}
-
-[data-ui-theme='modern'] .range-selector {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 3px;
-}
-
-[data-ui-theme='modern'] .range-btn {
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  transition: all 0.18s ease;
-}
-
-[data-ui-theme='modern'] .range-btn.active {
-  background: var(--color-surface);
-  color: var(--color-primary);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--color-border);
-}
-
-/* 每日报告与时间轴 (Daily Report & Timeline) */
-[data-ui-theme='modern'] .report-card {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .report-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-  border-color: var(--color-primary);
-}
-
-/* 成就卡片 (Achievements) */
-[data-ui-theme='modern'] .achievement-group {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-
-[data-ui-theme='modern'] .achievement-card__face {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-[data-ui-theme='modern'] .achievement-card:hover .achievement-card__face {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-md);
-}
-
-/* 设置中心 (Settings Sections & Layout) */
-[data-ui-theme='modern'] .settings-nav {
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-}
-
-[data-ui-theme='modern'] .settings-nav-button {
-  border-radius: var(--radius-lg);
-  font-weight: 600;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .settings-nav-button:hover {
-  transform: translateX(3px);
-}
-
-[data-ui-theme='modern'] .settings-card {
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-md);
-}
-
-[data-ui-theme='modern'] .schedule-mode-option {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-ui-theme='modern'] .schedule-mode-option.is-active {
-  border-color: var(--color-primary);
-  background: var(--color-primary-subtle);
-  box-shadow: 0 4px 14px -2px var(--color-primary-glow);
-}
-
-[data-ui-theme='modern'] .segment-editor {
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-}
-
-/* 模态弹窗 (Modal & Dialog) */
-[data-ui-theme='modern'] .settings-modal,
-[data-ui-theme='modern'] .card-style-modal,
-[data-ui-theme='modern'] .daily-report-modal {
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-xl);
-}
-
-[data-ui-theme='modern'] .settings-modal-overlay,
-[data-ui-theme='modern'] .card-style-modal-overlay,
-[data-ui-theme='modern'] .daily-report-modal-overlay {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-[data-ui-theme='modern'] .card-style-choice {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-muted);
-}
-
-[data-ui-theme='modern'] .card-style-choice.is-selected {
-  border-color: var(--color-primary);
-  background: var(--color-primary-subtle);
-  box-shadow: inset 0 0 0 1px var(--color-primary), 0 2px 8px -2px var(--color-primary-glow);
-}
-
-/* 提醒窗口沉浸玻璃态 (Reminder Panel) */
-[data-ui-theme='modern'] .reminder-panel {
-  border-radius: var(--radius-2xl);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  opacity: 0.9;
+  transform: none;
 }

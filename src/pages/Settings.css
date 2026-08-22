@@ -54,46 +54,78 @@
   width: 100%;
 }
 
-/* 统一 Ghost 样式的导航按钮，消除一切彩色条 */
+/* 经典模式侧边栏导航按钮 (含彩色条与个性化悬浮) */
 .settings-nav-button {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: var(--spacing-sm, 8px);
   border: none;
-  border-radius: var(--radius-md, 8px);
-  padding: 9px 12px;
+  border-radius: var(--radius-lg, 18px);
+  padding: var(--spacing-sm, 8px) var(--spacing-md, 16px);
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  text-align: left;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  --nav-hover-bg: rgba(94, 160, 255, 0.12);
+  --nav-active-bg: rgba(94, 160, 255, 0.18);
+  --nav-active-shadow: inset 0 0 0 1px rgba(94, 160, 255, 0.4);
 }
 
 .settings-nav-button:hover {
-  background: var(--color-surface-hover);
+  background: var(--nav-hover-bg);
   color: var(--color-text-primary);
+  transform: translateX(4px);
 }
 
 .settings-nav-button.is-active {
-  background: var(--color-primary-subtle, rgba(37, 99, 235, 0.08));
-  color: var(--color-primary);
-  font-weight: 600;
+  background: var(--nav-active-bg);
+  color: var(--color-text-primary);
+  box-shadow: var(--nav-active-shadow);
 }
 
-/* 现代左侧微指示条 */
-.settings-nav-button.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--color-primary);
+.settings-nav-button--timer {
+  --nav-hover-bg: rgba(59, 130, 246, 0.12);
+  --nav-active-bg: rgba(59, 130, 246, 0.2);
+  --nav-active-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.35);
+}
+
+.settings-nav-button--reminder {
+  --nav-hover-bg: rgba(16, 185, 129, 0.12);
+  --nav-active-bg: rgba(16, 185, 129, 0.2);
+  --nav-active-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35);
+}
+
+.settings-nav-button--appearance {
+  --nav-hover-bg: rgba(139, 92, 246, 0.12);
+  --nav-active-bg: rgba(139, 92, 246, 0.22);
+  --nav-active-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.32);
+}
+
+.settings-nav-button--system {
+  --nav-hover-bg: rgba(245, 158, 11, 0.14);
+  --nav-active-bg: rgba(245, 158, 11, 0.24);
+  --nav-active-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.32);
+}
+
+.settings-nav-button--macos {
+  --nav-hover-bg: rgba(71, 85, 105, 0.12);
+  --nav-active-bg: rgba(71, 85, 105, 0.2);
+  --nav-active-shadow: inset 0 0 0 1px rgba(71, 85, 105, 0.32);
+}
+
+.settings-nav-button--language {
+  --nav-hover-bg: rgba(236, 72, 153, 0.12);
+  --nav-active-bg: rgba(236, 72, 153, 0.2);
+  --nav-active-shadow: inset 0 0 0 1px rgba(236, 72, 153, 0.32);
+}
+
+.settings-nav-button--about {
+  --nav-hover-bg: rgba(6, 182, 212, 0.12);
+  --nav-active-bg: rgba(6, 182, 212, 0.2);
+  --nav-active-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.32);
 }
 
 .settings-nav-icon {
