@@ -154,7 +154,7 @@
   margin-bottom: 0;
 }
 
-.form-group label,
+.form-group > label:not(.toggle-row),
 .form-label {
   display: block;
   font-size: 0.88rem;
@@ -165,9 +165,9 @@
 
 .helper-text,
 .form-hint {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--color-text-secondary);
-  margin-top: 0.35rem;
+  margin-top: 0.25rem;
   line-height: 1.4;
 }
 
@@ -175,9 +175,9 @@
 .toggle-group {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.85rem 0;
-  border-bottom: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.06));
+  gap: 0.25rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border-subtle, rgba(148, 163, 184, 0.15));
 }
 
 .toggle-group:last-child {
@@ -189,21 +189,26 @@
   padding-top: 0;
 }
 
+.form-group .toggle-row,
 .toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  gap: 1.25rem !important;
   cursor: pointer;
+  margin-bottom: 0 !important;
 }
 
 .toggle-text {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--color-text-primary);
+  flex: 1;
 }
 
-/* Shadcn 现代 Switch 开关 */
+/* Shadcn 现代 Switch 开关组件 (支持 .switch/.slider 与 .toggle-switch/.toggle-slider) */
+.switch,
 .toggle-switch {
   position: relative;
   display: inline-block;
@@ -212,6 +217,7 @@
   flex-shrink: 0;
 }
 
+.switch input,
 .toggle-switch input {
   opacity: 0;
   width: 0;
@@ -219,6 +225,7 @@
   position: absolute;
 }
 
+.slider,
 .toggle-slider {
   position: absolute;
   cursor: pointer;
@@ -226,8 +233,15 @@
   background-color: var(--color-border-hover, #cbd5e1);
   border-radius: 999px;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
+[data-theme='dark'] .slider,
+[data-theme='dark'] .toggle-slider {
+  background-color: #374151;
+}
+
+.slider:before,
 .toggle-slider:before {
   position: absolute;
   content: "";
@@ -237,39 +251,63 @@
   bottom: 3px;
   background-color: #ffffff;
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.12);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.switch input:checked + .slider,
 .toggle-switch input:checked + .toggle-slider {
   background-color: var(--color-primary);
 }
 
+.switch input:checked + .slider:before,
 .toggle-switch input:checked + .toggle-slider:before {
   transform: translateX(20px);
 }
 
+.switch input:focus-visible + .slider,
 .toggle-switch input:focus-visible + .toggle-slider {
   box-shadow: 0 0 0 3px var(--color-primary-glow);
 }
 
 /* 统一输入框与下拉选择框 */
-.input,
-.select {
+.input {
   width: 100%;
   box-sizing: border-box;
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-primary);
-  padding: 0.55rem 0.75rem;
+  padding: 0.6rem 0.85rem;
   font-size: 0.9rem;
   line-height: 1.4;
   transition: all 0.18s ease;
 }
 
+.select,
+select.input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  padding: 0.6rem 2.2rem 0.6rem 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 14px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
 .input:focus,
-.select:focus {
+.select:focus,
+select.input:focus {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-glow);
@@ -527,6 +565,47 @@
     opacity: 1;
     transform: translate(-50%, 0);
   }
+}
+
+/* 危险区域卡片 */
+.danger-zone-card {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.04);
+}
+
+[data-theme='dark'] .danger-zone-card {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.danger-zone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.danger-zone-info {
+  flex: 1;
+  min-width: 200px;
+}
+
+.danger-zone-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-danger, #ef4444);
+  margin-bottom: 0.25rem;
+}
+
+.danger-zone-description {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  margin: 0;
 }
 
 /* 响应式调整 */
