@@ -32,6 +32,7 @@ import {
   TrashIcon,
   ExternalLinkIcon,
   GithubIcon,
+  FolderIcon,
 } from '../components/Common/Icons';
 import iconLight from '../../src-tauri/icons/128x128.png';
 import iconDark from '../../src-tauri/icons/128x128Night.png';
@@ -687,6 +688,23 @@ export function Settings() {
     }
   }, [localSettings.restMusicDirectory, t]);
 
+  const handleSelectMusicDirectory = useCallback(async () => {
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        defaultPath: localSettings.restMusicDirectory || undefined,
+      });
+      if (typeof selected === 'string' && selected) {
+        const next = { ...localSettings, restMusicDirectory: selected };
+        setLocalSettings(next);
+        saveSettingsAuto(next);
+      }
+    } catch (error) {
+      console.error('Failed to select music directory:', error);
+    }
+  }, [localSettings, saveSettingsAuto]);
+
   const handleOpenWebsite = useCallback(async () => {
     try {
       await openUrl('https://resty.tokisantike.net');
@@ -1195,16 +1213,33 @@ export function Settings() {
                 <p className="helper-text">{t('settings.reminder.restMusic.description')}</p>
               </div>
 
-              <div className="form-group">
-                <label>{t('settings.reminder.restMusic.directory')}</label>
-                <button
-                  type="button"
-                  className="link-button directory-display"
-                  onClick={handleOpenMusicDirectory}
-                  disabled={!localSettings.restMusicDirectory}
-                >
-                  {localSettings.restMusicDirectory || t('settings.reminder.restMusic.directoryMissing')}
-                </button>
+              <div className="form-group music-directory-group">
+                <label className="form-label">{t('settings.reminder.restMusic.directory')}</label>
+                <div className="directory-selector-row">
+                  <div className="directory-path-box" title={localSettings.restMusicDirectory}>
+                    <FolderIcon size={15} />
+                    <span className="directory-path-text">
+                      {localSettings.restMusicDirectory || t('settings.reminder.restMusic.directoryMissing')}
+                    </span>
+                  </div>
+                  <div className="directory-actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={handleSelectMusicDirectory}
+                    >
+                      {t('settings.reminder.restMusic.changeDirectory', { defaultValue: '更改目录' })}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={handleOpenMusicDirectory}
+                      disabled={!localSettings.restMusicDirectory}
+                    >
+                      {t('settings.reminder.restMusic.openDirectory', { defaultValue: '打开目录' })}
+                    </button>
+                  </div>
+                </div>
               </div>
               </section>
             )}

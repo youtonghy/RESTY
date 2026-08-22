@@ -217,3 +217,17 @@ export const GithubIcon = ({ size = 18, ...props }: IconProps) => (
     <path d="M9 18c-4.51 2-5-2-7-2" />
   </svg>
 );
+
+export const FolderIcon = ({ size = 18, ...props }: IconProps) => (
+  <svg width={size} height={size} {...defaultProps} {...props}>
+    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+  </svg>
+);
+
+export const LockIcon = ({ size = 16, ...props }: IconProps) => (
+  <svg width={size} height={size} {...defaultProps} {...props}>
+    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </svg>
+);
+

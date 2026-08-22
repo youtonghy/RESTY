@@ -67,10 +67,10 @@
 
 .achievement-group {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl, 16px);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
-  padding: 1rem;
+  padding: 1.25rem;
 }
 
 .achievement-group__header {
@@ -78,42 +78,56 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.05));
+}
+
+.achievement-group__title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .achievement-group__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
 }
 
 .achievement-group__toggle {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-secondary);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface-secondary, var(--color-surface-muted));
   color: var(--color-text-primary);
   font: inherit;
+  font-size: 0.82rem;
   font-weight: 600;
-  padding: 0.42rem 0.8rem;
+  padding: 0.35rem 0.75rem;
   cursor: pointer;
+  transition: all 0.18s ease;
 }
 
 .achievement-group__toggle:hover {
   border-color: var(--color-border-hover);
+  background: var(--color-surface-hover);
 }
 
 .achievement-group__toggle:focus-visible {
-  outline: 2px solid rgba(59, 130, 246, 0.6);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 .achievement-group__content {
-  margin-top: 0.9rem;
+  margin-top: 1rem;
 }
 
+/* 紧凑精致的勋章网格 */
 .achievements-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 220px));
-  gap: clamp(16px, 3vw, 28px);
+  grid-template-columns: repeat(auto-fill, minmax(115px, 125px));
+  gap: 1rem;
   align-items: stretch;
   justify-content: flex-start;
 }
@@ -132,19 +146,19 @@
   font: inherit;
   color: inherit;
   text-align: left;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .achievement-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .achievement-card__inner {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: 142px;
   transform-style: preserve-3d;
-  transition: transform 0.6s ease;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .achievement-card.is-flipped .achievement-card__inner {
@@ -154,112 +168,190 @@
 .achievement-card__face {
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-xl, 16px);
+  border-radius: var(--radius-lg, 14px);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 1.25rem;
+  justify-content: space-between;
+  padding: 0.85rem 0.6rem;
   backface-visibility: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
 }
 
 .achievement-card__front {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   text-align: center;
-  gap: 0.5rem;
-  padding: 1.25rem 1rem;
+  gap: 0.35rem;
 }
 
 .achievement-card__back {
   transform: rotateY(180deg);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 1.25rem 1rem;
+  padding: 0.75rem 0.5rem;
+  gap: 0.35rem;
+  background: var(--color-surface-muted, rgba(0, 0, 0, 0.03));
+}
+
+.achievement-condition-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+}
+
+.achievement-condition {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  word-break: break-word;
 }
 
 .achievement-card:hover .achievement-card__face {
   border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 }
 
-.achievement-icon {
-  width: 56px;
-  height: 56px;
+/* 勋章徽章本体 (Emblem Badge) */
+.achievement-emblem {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.75rem;
-  border-radius: var(--radius-lg, 14px);
-  background: var(--color-primary-subtle, rgba(59, 130, 246, 0.12));
-  color: var(--color-primary);
-  margin-bottom: 0.25rem;
+  transition: all 0.25s ease;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+.achievement-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.2s ease;
 }
 
 .achievement-icon svg {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
+}
+
+/* 分组色彩与光泽 - 已解锁 */
+.achievement-card--group-system.is-unlocked .achievement-emblem {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(217, 119, 6, 0.28));
+  border: 1.5px solid rgba(245, 158, 11, 0.5);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+.achievement-card--group-system.is-unlocked .achievement-icon {
+  color: #f59e0b;
+}
+
+.achievement-card--group-work.is-unlocked .achievement-emblem {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(37, 99, 235, 0.28));
+  border: 1.5px solid rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+.achievement-card--group-work.is-unlocked .achievement-icon {
+  color: #3b82f6;
+}
+
+.achievement-card--group-rest.is-unlocked .achievement-emblem {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(5, 150, 105, 0.28));
+  border: 1.5px solid rgba(16, 185, 129, 0.5);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+.achievement-card--group-rest.is-unlocked .achievement-icon {
+  color: #10b981;
+}
+
+/* 未解锁状态 - 锁与金属磨砂质感 */
+.achievement-card.is-locked .achievement-emblem {
+  background: var(--color-surface-muted, rgba(0, 0, 0, 0.04));
+  border: 1px dashed var(--color-border);
+  box-shadow: none;
 }
 
 .achievement-card.is-locked .achievement-icon {
-  background: var(--color-surface-hover, rgba(148, 163, 184, 0.12));
   color: var(--color-text-tertiary, #94a3b8);
+  opacity: 0.5;
 }
 
+.achievement-lock-indicator {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* 成就卡片文字 */
 .achievement-title {
-  font-size: 0.92rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-text-primary);
-  line-height: 1.35;
+  line-height: 1.25;
   text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }
 
 .achievement-card.is-locked .achievement-title {
   color: var(--color-text-secondary);
 }
 
-.achievement-condition {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  text-align: center;
-  color: var(--color-text-secondary);
+/* 成就状态胶囊 */
+.achievement-status-tag {
+  font-size: 0.68rem;
+  line-height: 1;
 }
 
-.achievement-card--group-rest .achievement-icon {
-  color: var(--color-success);
+.achievement-status-tag--unlocked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--color-success, #10b981);
 }
 
-.achievement-card--group-work .achievement-icon {
-  color: var(--color-primary);
+.achievement-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-success, #10b981);
+  box-shadow: 0 0 5px var(--color-success, #10b981);
 }
 
-.achievement-card--group-system .achievement-icon {
-  color: var(--color-warning);
-}
-
-.achievement-card.is-locked .achievement-card__face {
-  filter: grayscale(1) saturate(0.2);
-  opacity: 0.6;
-}
-
-.achievement-card:hover .achievement-card__face {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-md);
+.achievement-status-tag--locked {
+  color: var(--color-text-tertiary);
+  font-weight: 500;
 }
 
 .achievement-card:focus-visible {
-  outline: 2px solid rgba(59, 130, 246, 0.6);
-  outline-offset: 4px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
   border-radius: var(--radius-lg);
 }
 

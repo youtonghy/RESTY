@@ -8,7 +8,8 @@ import {
 } from '../features/achievements/definitions';
 import type { AchievementUnlock } from '../types';
 import * as api from '../utils/api';
-import { XIcon } from '../components/Common/Icons';
+import { XIcon, LockIcon } from '../components/Common/Icons';
+import { Badge } from '../components/reui/badge';
 import './Achievements.css';
 
 interface AchievementGroupDefinition {
@@ -262,14 +263,23 @@ export function Achievements() {
             const groupContentId = `achievements-group-${group.id}`;
             const isExpanded = expandedGroups[group.id];
             const toggleLabel = isExpanded
-              ? t('achievements.actions.collapse', { defaultValue: 'Collapse' })
-              : t('achievements.actions.expand', { defaultValue: 'Expand' });
+              ? t('achievements.actions.collapse', { defaultValue: '收起' })
+              : t('achievements.actions.expand', { defaultValue: '展开' });
             const groupedAchievements = orderedAchievementsByGroup[group.id];
+            const unlockedCount = groupedAchievements.filter((item) =>
+              unlockedIds.has(item.id)
+            ).length;
+            const totalCount = groupedAchievements.length;
 
             return (
               <section className="achievement-group" key={group.id}>
                 <div className="achievement-group__header">
-                  <h2 className="achievement-group__title">{groupTitle}</h2>
+                  <div className="achievement-group__title-wrapper">
+                    <h2 className="achievement-group__title">{groupTitle}</h2>
+                    <Badge variant="primary-light" size="default">
+                      {unlockedCount} / {totalCount}
+                    </Badge>
+                  </div>
                   <button
                     type="button"
                     className="achievement-group__toggle"
@@ -310,15 +320,36 @@ export function Achievements() {
                             onClick={() => toggleFlip(achievement.id)}
                             aria-pressed={isFlipped}
                             aria-label={`${title} - ${condition}`}
+                            title={`${title} (${isUnlocked ? '已达成' : '未解锁'}) - 点击查看要求`}
                           >
                             <div className="achievement-card__inner">
                               <div className="achievement-card__face achievement-card__front">
-                                <span className="achievement-icon" aria-hidden="true">
-                                  {getAchievementIcon(achievement)}
-                                </span>
+                                <div className="achievement-emblem">
+                                  <span className="achievement-icon" aria-hidden="true">
+                                    {getAchievementIcon(achievement)}
+                                  </span>
+                                  {!isUnlocked && (
+                                    <span className="achievement-lock-indicator" aria-hidden="true">
+                                      <LockIcon size={11} />
+                                    </span>
+                                  )}
+                                </div>
                                 <span className="achievement-title">{title}</span>
+                                <span className="achievement-status-tag">
+                                  {isUnlocked ? (
+                                    <span className="achievement-status-tag--unlocked">
+                                      <span className="achievement-status-dot" />
+                                      已达成
+                                    </span>
+                                  ) : (
+                                    <span className="achievement-status-tag--locked">
+                                      未解锁
+                                    </span>
+                                  )}
+                                </span>
                               </div>
                               <div className="achievement-card__face achievement-card__back">
+                                <span className="achievement-condition-label">达成条件</span>
                                 <span className="achievement-condition">{condition}</span>
                               </div>
                             </div>

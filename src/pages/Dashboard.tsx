@@ -1865,6 +1865,12 @@ export function Dashboard({
   >(null);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      (window as any).__setActiveSettingsCardId = setActiveSettingsCardId;
+    }
+  }, []);
+
+  useEffect(() => {
     persistCards(cardInstances);
   }, [cardInstances]);
 
@@ -3068,6 +3074,11 @@ export function Dashboard({
             ? activeSettingsCardId === card.instanceId
             : undefined
         }
+        onStyleMenuOpen={
+          card.type === "countdown"
+            ? () => setActiveSettingsCardId(card.instanceId)
+            : undefined
+        }
         onStyleMenuClose={
           card.type === "countdown"
             ? () => setActiveSettingsCardId(null)
@@ -3159,6 +3170,7 @@ interface DraggableCardProps {
   isInteractive?: boolean;
   isActionable?: boolean;
   isStyleMenuOpen?: boolean;
+  onStyleMenuOpen?: () => void;
   onStyleMenuClose?: () => void;
 }
 
@@ -3185,8 +3197,11 @@ function DraggableCard({
   isInteractive = true,
   isActionable = false,
   isStyleMenuOpen,
+  onStyleMenuOpen,
   onStyleMenuClose,
 }: DraggableCardProps) {
+  const { t, i18n } = useTranslation();
+  const isZh = i18n.language.startsWith("zh");
   const [mode, setMode] = useState<"idle" | "dragging" | "resizing">("idle");
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(
     null,
@@ -3476,7 +3491,7 @@ function DraggableCard({
         setDragOffset(null);
         if (!dragIntentRef.current) {
           if (canOpenStyleMenu) {
-            onStyleMenuClose?.();
+            onStyleMenuOpen?.();
             setStyleMenuOpen(true);
           }
           return;
@@ -3596,7 +3611,7 @@ function DraggableCard({
 
   const activeOffset = dragOffset ?? layoutOffset;
   const styleModal =
-    isInteractive && styleMenuOpen ? (
+    styleMenuOpen ? (
       <div
         className="card-style-modal-overlay"
         role="dialog"
@@ -3666,6 +3681,19 @@ function DraggableCard({
               <div className="card-style-menu-empty">{noStyleLabel}</div>
             )}
           </div>
+          <div className="card-style-modal-footer">
+            <button
+              type="button"
+              className="btn btn-primary card-style-modal-done-btn"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                closeStyleMenu();
+              }}
+            >
+              {t("common.done", { defaultValue: isZh ? "完成" : "Done" })}
+            </button>
+          </div>
         </div>
       </div>
     ) : null;
@@ -3679,6 +3707,20 @@ function DraggableCard({
       ref={cardRef}
       className={classes}
       onPointerDown={isInteractive ? handleDragStart : undefined}
+      onClick={(event) => {
+        const target = event.target as HTMLElement | null;
+        if (
+          target?.closest(".card-remove-button") ||
+          target?.closest(".card-resize-handle") ||
+          target?.closest(".card-style-modal")
+        ) {
+          return;
+        }
+        if (canOpenStyleMenu && !styleMenuOpen) {
+          onStyleMenuOpen?.();
+          setStyleMenuOpen(true);
+        }
+      }}
       style={{
         gridColumnStart: item.x + 1,
         gridColumnEnd: `span ${Math.max(minW, item.w)}`,
