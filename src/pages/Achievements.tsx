@@ -8,6 +8,7 @@ import {
 } from '../features/achievements/definitions';
 import type { AchievementUnlock } from '../types';
 import * as api from '../utils/api';
+import { XIcon } from '../components/Common/Icons';
 import './Achievements.css';
 
 interface AchievementGroupDefinition {
@@ -243,7 +244,7 @@ export function Achievements() {
                 aria-label={t('achievements.unlockModal.close', { defaultValue: 'Close' })}
                 title={t('achievements.unlockModal.close', { defaultValue: 'Close' })}
               >
-                ×
+                <XIcon size={14} />
               </button>
             </div>
             <p className="achievement-unlock-popup__body">

@@ -25,6 +25,8 @@ import {
   LaptopIcon,
   ClockIcon,
   AchievementsIcon,
+  SunIcon,
+  MoonIcon,
 } from '../components/Common/Icons';
 import './Settings.css';
 
@@ -1169,46 +1171,103 @@ export function Settings() {
                 <h2 className="card-header">{t('settings.appearance.title')}</h2>
 
                 <div className="form-group">
-                  <label htmlFor="ui-theme">{t('settings.appearance.uiTheme')}</label>
-                  <select
-                    id="ui-theme"
-                    className="input"
-                    value={resolveUiTheme(localSettings.uiTheme)}
-                    disabled={UI_THEMES.length === 1}
-                    onChange={(event) => {
-                      const next = { ...localSettings, uiTheme: event.target.value };
-                      setLocalSettings(next);
-                      void saveSettingsAuto(next);
-                    }}
-                  >
-                    {UI_THEMES.map((uiTheme) => (
-                      <option key={uiTheme.id} value={uiTheme.id}>
-                        {t(uiTheme.labelKey)}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="form-label">{t('settings.appearance.uiTheme')}</span>
+                  <div className="schedule-mode-options" role="radiogroup" aria-label={t('settings.appearance.uiTheme')}>
+                    {UI_THEMES.map((uiTheme) => {
+                      const isSelected = resolveUiTheme(localSettings.uiTheme) === uiTheme.id;
+                      return (
+                        <label
+                          key={uiTheme.id}
+                          className={`schedule-mode-option${isSelected ? ' is-active' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name="uiTheme"
+                            value={uiTheme.id}
+                            checked={isSelected}
+                            disabled={UI_THEMES.length === 1}
+                            onChange={() => {
+                              const next = { ...localSettings, uiTheme: uiTheme.id };
+                              setLocalSettings(next);
+                              void saveSettingsAuto(next);
+                            }}
+                          />
+                          <div className="schedule-mode-copy">
+                            <span className="schedule-mode-title">{t(uiTheme.labelKey)}</span>
+                            <span className="schedule-mode-hint">
+                              {uiTheme.id === 'modern' ? 'ReUI & 毛玻璃微发光' : '极简经典边框风格'}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
                   <p className="helper-text">{t('settings.appearance.uiThemeHint')}</p>
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="theme">{t('settings.appearance.colorMode')}</label>
-                  <select
-                    id="theme"
-                    className="input"
-                    value={localSettings.theme}
-                    onChange={(event) => {
-                      const next = {
-                        ...localSettings,
-                        theme: event.target.value as 'light' | 'dark' | 'auto',
-                      } as SettingsType;
-                      setLocalSettings(next);
-                      void saveSettingsAuto(next);
-                    }}
-                  >
-                    <option value="light">{t('settings.appearance.light')}</option>
-                    <option value="dark">{t('settings.appearance.dark')}</option>
-                    <option value="auto">{t('settings.appearance.auto')}</option>
-                  </select>
+                  <span className="form-label">{t('settings.appearance.colorMode')}</span>
+                  <div className="schedule-mode-options" role="radiogroup" aria-label={t('settings.appearance.colorMode')}>
+                    <label className={`schedule-mode-option${localSettings.theme === 'light' ? ' is-active' : ''}`}>
+                      <input
+                        type="radio"
+                        name="theme"
+                        value="light"
+                        checked={localSettings.theme === 'light'}
+                        onChange={() => {
+                          const next = { ...localSettings, theme: 'light' } as SettingsType;
+                          setLocalSettings(next);
+                          void saveSettingsAuto(next);
+                        }}
+                      />
+                      <div className="schedule-mode-copy">
+                        <span className="schedule-mode-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <SunIcon size={16} /> {t('settings.appearance.light')}
+                        </span>
+                        <span className="schedule-mode-hint">清爽明亮日间模式</span>
+                      </div>
+                    </label>
+
+                    <label className={`schedule-mode-option${localSettings.theme === 'dark' ? ' is-active' : ''}`}>
+                      <input
+                        type="radio"
+                        name="theme"
+                        value="dark"
+                        checked={localSettings.theme === 'dark'}
+                        onChange={() => {
+                          const next = { ...localSettings, theme: 'dark' } as SettingsType;
+                          setLocalSettings(next);
+                          void saveSettingsAuto(next);
+                        }}
+                      />
+                      <div className="schedule-mode-copy">
+                        <span className="schedule-mode-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <MoonIcon size={16} /> {t('settings.appearance.dark')}
+                        </span>
+                        <span className="schedule-mode-hint">深邃护眼夜间模式</span>
+                      </div>
+                    </label>
+
+                    <label className={`schedule-mode-option${localSettings.theme === 'auto' ? ' is-active' : ''}`}>
+                      <input
+                        type="radio"
+                        name="theme"
+                        value="auto"
+                        checked={localSettings.theme === 'auto'}
+                        onChange={() => {
+                          const next = { ...localSettings, theme: 'auto' } as SettingsType;
+                          setLocalSettings(next);
+                          void saveSettingsAuto(next);
+                        }}
+                      />
+                      <div className="schedule-mode-copy">
+                        <span className="schedule-mode-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <SparklesIcon size={16} /> {t('settings.appearance.auto')}
+                        </span>
+                        <span className="schedule-mode-hint">自动跟随系统外观</span>
+                      </div>
+                    </label>
+                  </div>
                 </div>
               </section>
             )}
