@@ -16,6 +16,7 @@ import {
   type WorkSegment,
 } from '../types';
 import { DEFAULT_UI_THEME, UI_THEMES, resolveUiTheme } from '../themes';
+import { Badge } from '../components/reui/badge';
 import {
   TimerIcon,
   CoffeeIcon,
@@ -852,7 +853,9 @@ export function Settings() {
                     {localSettings.workSegments.map((segment, index) => (
                       <div key={`segment-${index}`} className="segment-row">
                         <div className="segment-label">
-                          {t('settings.timer.segmented.segmentLabel', { index: index + 1 })}
+                          <Badge variant="primary-light" size="default">
+                            {t('settings.timer.segmented.segmentLabel', { index: index + 1 })}
+                          </Badge>
                         </div>
                         <div className="segment-field">
                           <label htmlFor={`segment-work-${index}`}>
@@ -1381,7 +1384,13 @@ export function Settings() {
                         {t('settings.macos.notificationPermission.description')}
                       </p>
                     </div>
-                    <span
+                    <Badge
+                      variant={
+                        notificationPermissionStatus === 'granted'
+                          ? 'success-light'
+                          : 'warning-light'
+                      }
+                      size="default"
                       className={`permission-status permission-status--${notificationPermissionStatusClass(
                         notificationPermissionStatus
                       )}`}
@@ -1391,7 +1400,7 @@ export function Settings() {
                         : t(
                             `settings.macos.notificationPermission.status.${notificationPermissionStatus}`
                           )}
-                    </span>
+                    </Badge>
                   </div>
                   <div className="permission-actions">
                     <button
