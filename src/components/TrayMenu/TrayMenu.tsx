@@ -164,7 +164,7 @@ export function TrayMenu({ onClose }: TrayMenuProps) {
         onClick={handleSkip}
       >
         <span className="tray-menu-icon">⏭</span>
-        <span className="tray-menu-text">{t('tray.skip', '跳到下一次休息/工作')}</span>
+        <span className="tray-menu-text">{t('tray.skip', '跳过当前休息')}</span>
       </button>
 
       <button
@@ -194,7 +194,7 @@ export function TrayMenu({ onClose }: TrayMenuProps) {
         onClick={handleQuit}
       >
         <span className="tray-menu-icon">✕</span>
-        <span className="tray-menu-text">{t('tray.quit', '关闭')}</span>
+        <span className="tray-menu-text">{t('tray.quit', '退出')}</span>
       </button>
     </div>
   );

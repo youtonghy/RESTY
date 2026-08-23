@@ -136,8 +136,11 @@ pub async fn save_settings(
         .map_err(|e| e.to_string())?;
     let _ = app.emit("settings-change", normalized);
 
+    crate::update_tray_menu(&app, settings.language.as_str()).await;
+
     apply_macos_menu_bar_only(&app, settings.macos_menu_bar_only)
 }
+
 
 /// List audio files in the configured rest music directory.
 #[tauri::command]
@@ -527,8 +530,11 @@ pub async fn import_app_data_from_file(
         .map_err(|e| e.to_string())?;
     let _ = app.emit("settings-change", normalized.clone());
 
+    crate::update_tray_menu(&app, settings.language.as_str()).await;
+
     Ok(normalized)
 }
+
 
 /// Open the 1-minute pre-break reminder window.
 #[tauri::command]

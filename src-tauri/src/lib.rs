@@ -229,7 +229,119 @@ async fn should_skip_main_taskbar_for_settings(state: &AppState) -> bool {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct TrayMenuLabels {
+    pub skip: String,
+    pub no_break_1h: String,
+    pub no_break_2h: String,
+    pub no_break_5h: String,
+    pub no_break_tomorrow: String,
+    pub settings: String,
+    pub quit: String,
+}
+
+impl TrayMenuLabels {
+    pub fn fallback_for_language(language: &str) -> Self {
+        let lang_lower = language.to_lowercase();
+        if lang_lower == "zh-tw" || lang_lower == "zh-hk" {
+            Self {
+                skip: "跳過目前休息".to_string(),
+                no_break_1h: "1 小時不休息".to_string(),
+                no_break_2h: "2 小時不休息".to_string(),
+                no_break_5h: "5 小時不休息".to_string(),
+                no_break_tomorrow: "直到明天早晨不休息".to_string(),
+                settings: "設定".to_string(),
+                quit: "結束".to_string(),
+            }
+        } else if lang_lower.starts_with("zh") {
+            Self {
+                skip: "跳过当前休息".to_string(),
+                no_break_1h: "1 小时不休息".to_string(),
+                no_break_2h: "2 小时不休息".to_string(),
+                no_break_5h: "5 小时不休息".to_string(),
+                no_break_tomorrow: "直到明天早晨不休息".to_string(),
+                settings: "设置".to_string(),
+                quit: "退出".to_string(),
+            }
+        } else {
+            Self {
+                skip: "Skip current break".to_string(),
+                no_break_1h: "No breaks for 1 hour".to_string(),
+                no_break_2h: "No breaks for 2 hours".to_string(),
+                no_break_5h: "No breaks for 5 hours".to_string(),
+                no_break_tomorrow: "No breaks until tomorrow morning".to_string(),
+                settings: "Settings".to_string(),
+                quit: "Quit".to_string(),
+            }
+        }
+    }
+
+    pub fn from_json_value(json: &serde_json::Value, language: &str) -> Self {
+        let fallback = Self::fallback_for_language(language);
+        let tray_obj = json.get("tray");
+
+        let get_str = |key: &str, default_val: String| -> String {
+            tray_obj
+                .and_then(|t| t.get(key))
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| s.to_string())
+                .unwrap_or(default_val)
+        };
+
+        Self {
+            skip: get_str("skipCurrentBreak", get_str("skip", fallback.skip)),
+            no_break_1h: get_str("noBreak1h", fallback.no_break_1h),
+            no_break_2h: get_str("noBreak2h", fallback.no_break_2h),
+            no_break_5h: get_str("noBreak5h", fallback.no_break_5h),
+            no_break_tomorrow: get_str("noBreakTomorrow", fallback.no_break_tomorrow),
+            settings: get_str("settings", fallback.settings),
+            quit: get_str("quit", fallback.quit),
+        }
+    }
+}
+
+pub(crate) async fn resolve_tray_labels(app: &tauri::AppHandle, language: &str) -> TrayMenuLabels {
+    match crate::services::remote::load_translation(app, language).await {
+        Ok(json) => TrayMenuLabels::from_json_value(&json, language),
+        Err(_) => TrayMenuLabels::fallback_for_language(language),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn create_tray_menu<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    labels: &TrayMenuLabels,
+) -> Result<tauri::menu::Menu<R>, tauri::Error> {
+    use tauri::menu::{MenuBuilder, MenuItemBuilder};
+
+    MenuBuilder::new(app)
+        .item(&MenuItemBuilder::with_id("skip", &labels.skip).build(app)?)
+        .item(&MenuItemBuilder::with_id("no_break_1h", &labels.no_break_1h).build(app)?)
+        .item(&MenuItemBuilder::with_id("no_break_2h", &labels.no_break_2h).build(app)?)
+        .item(&MenuItemBuilder::with_id("no_break_5h", &labels.no_break_5h).build(app)?)
+        .item(&MenuItemBuilder::with_id("no_break_tomorrow", &labels.no_break_tomorrow).build(app)?)
+        .separator()
+        .item(&MenuItemBuilder::with_id("settings", &labels.settings).build(app)?)
+        .item(&MenuItemBuilder::with_id("quit", &labels.quit).build(app)?)
+        .build()
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) async fn update_tray_menu(app: &tauri::AppHandle, language: &str) {
+    if let Some(tray) = app.tray_by_id(MAIN_TRAY_ID) {
+        let labels = resolve_tray_labels(app, language).await;
+        if let Ok(menu) = create_tray_menu(app, &labels) {
+            let _ = tray.set_menu(Some(menu));
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) async fn update_tray_menu(_app: &tauri::AppHandle, _language: &str) {}
+
 /// Shared handler for tray actions used by both native menus and the custom window.
+
 pub(crate) async fn handle_tray_action(
     action: &str,
     app: tauri::AppHandle,
@@ -555,37 +667,17 @@ pub fn run() {
             // Create system tray
             #[cfg(not(target_os = "windows"))]
             {
-                use tauri::menu::{MenuBuilder, MenuItemBuilder};
                 use tauri::tray::TrayIconEvent;
 
-                let menu = MenuBuilder::new(app)
-                    .item(&MenuItemBuilder::with_id("skip", "Skip current break").build(app)?)
-                    .item(
-                        &MenuItemBuilder::with_id("no_break_1h", "No breaks for 1 hour")
-                            .build(app)?,
-                    )
-                    .item(
-                        &MenuItemBuilder::with_id("no_break_2h", "No breaks for 2 hours")
-                            .build(app)?,
-                    )
-                    .item(
-                        &MenuItemBuilder::with_id("no_break_5h", "No breaks for 5 hours")
-                            .build(app)?,
-                    )
-                    .item(
-                        &MenuItemBuilder::with_id(
-                            "no_break_tomorrow",
-                            "No breaks until tomorrow morning",
-                        )
-                        .build(app)?,
-                    )
-                    .separator()
-                    .item(&MenuItemBuilder::with_id("settings", "Settings").build(app)?)
-                    .item(&MenuItemBuilder::with_id("quit", "Quit").build(app)?)
-                    .build()?;
+                let tray_labels = tauri::async_runtime::block_on(resolve_tray_labels(
+                    app.handle(),
+                    initial_settings.language.as_str(),
+                ));
+                let menu = create_tray_menu(app.handle(), &tray_labels)?;
                 let mut tray_builder = TrayIconBuilder::with_id(MAIN_TRAY_ID)
                     .menu(&menu)
                     .icon_as_template(cfg!(target_os = "macos"))
+
                     .on_menu_event(|app, event| {
                         let app = app.clone();
                         let action = event.id().as_ref().to_string();

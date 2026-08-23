@@ -336,7 +336,8 @@
   "tray": {
     "show": "显示窗口",
     "hide": "隐藏窗口",
-    "skip": "跳到下一次休息/工作",
+    "skip": "跳过当前休息",
+    "skipCurrentBreak": "跳过当前休息",
     "noBreak": "X 小时不休息",
     "noBreak1h": "1 小时不休息",
     "noBreak2h": "2 小时不休息",
@@ -348,7 +349,7 @@
     "resume": "继续计时",
     "settings": "设置",
     "analytics": "统计",
-    "quit": "关闭"
+    "quit": "退出"
   },
   "shortcuts": {
     "toggle": "开始/暂停",

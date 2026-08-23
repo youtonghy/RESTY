@@ -336,7 +336,8 @@
   "tray": {
     "show": "Show Window",
     "hide": "Hide Window",
-    "skip": "Skip to next break/work",
+    "skip": "Skip current break",
+    "skipCurrentBreak": "Skip current break",
     "noBreak": "No breaks for X hours",
     "noBreak1h": "No breaks for 1 hour",
     "noBreak2h": "No breaks for 2 hours",
