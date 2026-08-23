@@ -23,7 +23,7 @@ test('every locale contains achievement stack collapse and expand copy', async (
 });
 
 test('Achievements page implements 5-card stack collapse and expansion logic', async () => {
-  const tsxSource = await readFile(new URL('../src/pages/Achievements.tsx', import.meta.url), 'utf8');
+  const tsxSource = await readFile(new URL('../src/pages/modern/AchievementsModern.tsx', import.meta.url), 'utf8');
 
   // 验证超过 5 个阈值判断与截取
   assert.match(tsxSource, /unlockedList\.length\s*>\s*5/);
@@ -37,7 +37,7 @@ test('Achievements page implements 5-card stack collapse and expansion logic', a
 });
 
 test('Achievements css contains 3D stacked card styles and hover interaction', async () => {
-  const cssSource = await readFile(new URL('../src/pages/Achievements.css', import.meta.url), 'utf8');
+  const cssSource = await readFile(new URL('../src/pages/modern/AchievementsModern.css', import.meta.url), 'utf8');
 
   assert.match(cssSource, /\.achievement-stack-card/);
   assert.match(cssSource, /\.achievement-collapse-card/);

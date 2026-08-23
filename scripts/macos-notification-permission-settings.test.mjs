@@ -13,29 +13,32 @@ const getPath = (source, path) =>
   path.split('.').reduce((value, key) => value?.[key], source);
 
 test('settings exposes macOS-only controls in a dedicated macOS section', async () => {
-  const source = await readFile(new URL('../src/pages/Settings.tsx', import.meta.url), 'utf8');
+  const sourceClassic = await readFile(new URL('../src/pages/classic/SettingsClassic.tsx', import.meta.url), 'utf8');
+  const sourceModern = await readFile(new URL('../src/pages/modern/SettingsModern.tsx', import.meta.url), 'utf8');
 
-  assert.match(source, /getNotificationPermissionStatus/);
-  assert.match(source, /requestNotificationPermissionStatus/);
-  assert.match(source, /MACOS_NOTIFICATION_SETTINGS_URL/);
-  assert.match(source, /MACOS_NOTIFICATION_SETTINGS_FALLBACK_URL/);
-  assert.match(
-    source,
-    /if \(isMacos\) \{\s*sections\.push\(\{\s*id: 'macos',\s*label: t\('settings\.macos\.title'\)\s*\}\);\s*\}/
-  );
-  assert.match(
-    source,
-    /isMacos && activeSection === 'macos'[\s\S]*settings\.macos\.menuBarOnly[\s\S]*settings\.macos\.notificationPermission\.title[\s\S]*\)/
-  );
+  for (const source of [sourceClassic, sourceModern]) {
+    assert.match(source, /getNotificationPermissionStatus/);
+    assert.match(source, /requestNotificationPermissionStatus/);
+    assert.match(source, /MACOS_NOTIFICATION_SETTINGS_URL/);
+    assert.match(source, /MACOS_NOTIFICATION_SETTINGS_FALLBACK_URL/);
+    assert.match(
+      source,
+      /if \(isMacos\) \{\s*sections\.push\(\{\s*id: 'macos',\s*label: t\('settings\.macos\.title'\)\s*\}\);\s*\}/
+    );
+    assert.match(
+      source,
+      /isMacos && activeSection === 'macos'[\s\S]*settings\.macos\.menuBarOnly[\s\S]*settings\.macos\.notificationPermission\.title[\s\S]*\)/
+    );
 
-  const systemSectionStart = source.indexOf("{activeSection === 'system'");
-  const macosSectionStart = source.indexOf('{/* macOS Settings */}');
-  assert.notEqual(systemSectionStart, -1, 'system settings section is missing');
-  assert.notEqual(macosSectionStart, -1, 'macOS settings section is missing');
-  const systemSection = source.slice(systemSectionStart, macosSectionStart);
-  assert.doesNotMatch(systemSection, /settings\.macos\./);
-  assert.doesNotMatch(systemSection, /macosMenuBarOnly/);
-  assert.doesNotMatch(systemSection, /notificationPermission/);
+    const systemSectionStart = source.indexOf("{activeSection === 'system'");
+    const macosSectionStart = source.indexOf('{/* macOS Settings */}');
+    assert.notEqual(systemSectionStart, -1, 'system settings section is missing');
+    assert.notEqual(macosSectionStart, -1, 'macOS settings section is missing');
+    const systemSection = source.slice(systemSectionStart, macosSectionStart);
+    assert.doesNotMatch(systemSection, /settings\.macos\./);
+    assert.doesNotMatch(systemSection, /macosMenuBarOnly/);
+    assert.doesNotMatch(systemSection, /notificationPermission/);
+  }
 });
 
 test('macOS notification sends only use already-granted permission', async () => {
@@ -56,17 +59,20 @@ test('macOS notification sends only use already-granted permission', async () =>
 });
 
 test('rest-start-soon setting verifies notification permission when enabled', async () => {
-  const source = await readFile(new URL('../src/pages/Settings.tsx', import.meta.url), 'utf8');
+  const sourceClassic = await readFile(new URL('../src/pages/classic/SettingsClassic.tsx', import.meta.url), 'utf8');
+  const sourceModern = await readFile(new URL('../src/pages/modern/SettingsModern.tsx', import.meta.url), 'utf8');
 
-  assert.match(source, /verifyNotificationPermissionForReminder/);
-  assert.match(source, /requestNotificationPermissionStatus\(\)/);
-  assert.match(source, /getNotificationPermissionStatus\(\)/);
-  assert.match(source, /settings\.reminder\.restStartSoonNotification\.permissionGranted/);
-  assert.match(source, /settings\.reminder\.restStartSoonNotification\.permissionRequired/);
-  assert.match(
-    source,
-    /if \(enabled\) \{\s*void verifyNotificationPermissionForReminder\(\);\s*\} else \{\s*setMessage\(''\);\s*\}/
-  );
+  for (const source of [sourceClassic, sourceModern]) {
+    assert.match(source, /verifyNotificationPermissionForReminder/);
+    assert.match(source, /requestNotificationPermissionStatus\(\)/);
+    assert.match(source, /getNotificationPermissionStatus\(\)/);
+    assert.match(source, /settings\.reminder\.restStartSoonNotification\.permissionGranted/);
+    assert.match(source, /settings\.reminder\.restStartSoonNotification\.permissionRequired/);
+    assert.match(
+      source,
+      /if \(enabled\) \{\s*void verifyNotificationPermissionForReminder\(\);\s*\} else \{\s*setMessage\(''\);\s*\}/
+    );
+  }
 });
 
 test('notification permission copy exists in every locale', async () => {
