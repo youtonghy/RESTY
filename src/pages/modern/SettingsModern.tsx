@@ -16,8 +16,11 @@ import {
   type Settings as SettingsType,
   type WorkSegment,
 } from '../../types';
-import { DEFAULT_UI_THEME, UI_THEMES, resolveUiTheme } from '../../themes';
+import { DEFAULT_UI_THEME } from '../../themes';
+import { UiThemeSelector } from '../../components/Settings/UiThemeSelector';
 import { Badge } from '../../components/reui/badge';
+
+
 import {
   TimerIcon,
   CoffeeIcon,
@@ -174,7 +177,7 @@ const FLOATING_POSITION_OPTIONS: Array<{
   { value: 'bottom-left', labelKey: 'settings.reminder.positionOptions.bottomLeft' },
 ];
 
-type SettingsSectionId =
+export type SettingsSectionId =
   | 'timer'
   | 'reminder'
   | 'appearance'
@@ -183,15 +186,23 @@ type SettingsSectionId =
   | 'language'
   | 'about';
 
-type SettingsSection = {
+export type SettingsSection = {
   id: SettingsSectionId;
   label: string;
 };
 
+export interface SettingsModernProps {
+  activeSection?: SettingsSectionId;
+  onSectionChange?: (section: SettingsSectionId) => void;
+}
+
 /**
  * 现代设置页面：基于 ReUI Pro Blocks / Shadcn 规范构建的现代设置中心。
  */
-export function SettingsModern() {
+export function SettingsModern({
+  activeSection: controlledActiveSection,
+  onSectionChange,
+}: SettingsModernProps = {}) {
   const { t } = useTranslation();
   const settings = useAppStore((state) => state.settings);
   const setSettings = useAppStore((state) => state.setSettings);
@@ -246,9 +257,18 @@ export function SettingsModern() {
     },
     [isMacos, t]
   );
-  const [activeSection, setActiveSection] = useState<SettingsSectionId>(
+  const [internalActiveSection, setInternalActiveSection] = useState<SettingsSectionId>(
     sectionDefs[0]?.id ?? 'timer'
   );
+  const activeSection = controlledActiveSection ?? internalActiveSection;
+  const setActiveSection = useCallback(
+    (section: SettingsSectionId) => {
+      setInternalActiveSection(section);
+      onSectionChange?.(section);
+    },
+    [onSectionChange]
+  );
+
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -1251,38 +1271,17 @@ export function SettingsModern() {
 
                 <div className="form-group">
                   <span className="form-label">{t('settings.appearance.uiTheme')}</span>
-                  <div className="schedule-mode-options" role="radiogroup" aria-label={t('settings.appearance.uiTheme')}>
-                    {UI_THEMES.map((uiTheme) => {
-                      const isSelected = resolveUiTheme(localSettings.uiTheme) === uiTheme.id;
-                      return (
-                        <label
-                          key={uiTheme.id}
-                          className={`schedule-mode-option${isSelected ? ' is-active' : ''}`}
-                        >
-                          <input
-                            type="radio"
-                            name="uiTheme"
-                            value={uiTheme.id}
-                            checked={isSelected}
-                            disabled={UI_THEMES.length === 1}
-                            onChange={() => {
-                              const next = { ...localSettings, uiTheme: uiTheme.id };
-                              setLocalSettings(next);
-                              void saveSettingsAuto(next);
-                            }}
-                          />
-                          <div className="schedule-mode-copy">
-                            <span className="schedule-mode-title">{t(uiTheme.labelKey)}</span>
-                            <span className="schedule-mode-hint">
-                              {uiTheme.id === 'modern' ? 'ReUI & 毛玻璃微发光' : '极简经典边框风格'}
-                            </span>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
+                  <UiThemeSelector
+                    value={localSettings.uiTheme ?? DEFAULT_SETTINGS.uiTheme}
+                    onChange={(themeId) => {
+                      const next = { ...localSettings, uiTheme: themeId };
+                      setLocalSettings(next);
+                      void saveSettingsAuto(next);
+                    }}
+                  />
                   <p className="helper-text">{t('settings.appearance.uiThemeHint')}</p>
                 </div>
+
 
                 <div className="form-group">
                   <span className="form-label">{t('settings.appearance.colorMode')}</span>

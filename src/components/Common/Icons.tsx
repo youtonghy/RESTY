@@ -245,4 +245,11 @@ export const ChevronUpIcon = ({ size = 18, ...props }: IconProps) => (
   </svg>
 );
 
+export const CheckIcon = ({ size = 16, ...props }: IconProps) => (
+  <svg width={size} height={size} {...defaultProps} {...props}>
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+);
+
+
 

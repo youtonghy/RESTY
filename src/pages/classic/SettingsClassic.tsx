@@ -15,7 +15,9 @@ import {
   type Settings as SettingsType,
   type WorkSegment,
 } from '../../types';
+import { UiThemeSelector } from '../../components/Settings/UiThemeSelector';
 import './SettingsClassic.css';
+
 
 const MAX_SEGMENTS = 12;
 const MAX_DURATION_MINUTES = 120;
@@ -152,7 +154,7 @@ const FLOATING_POSITION_OPTIONS: Array<{
   { value: 'bottom-left', labelKey: 'settings.reminder.positionOptions.bottomLeft' },
 ];
 
-type SettingsSectionId =
+export type SettingsSectionId =
   | 'timer'
   | 'reminder'
   | 'appearance'
@@ -161,15 +163,23 @@ type SettingsSectionId =
   | 'language'
   | 'about';
 
-type SettingsSection = {
+export type SettingsSection = {
   id: SettingsSectionId;
   label: string;
 };
 
+export interface SettingsClassicProps {
+  activeSection?: SettingsSectionId;
+  onSectionChange?: (section: SettingsSectionId) => void;
+}
+
 /**
  * 经典设置页面：从 Git 历史版本恢复的原汁原味经典设置中心。
  */
-export function SettingsClassic() {
+export function SettingsClassic({
+  activeSection: controlledActiveSection,
+  onSectionChange,
+}: SettingsClassicProps = {}) {
   const { t } = useTranslation();
   const settings = useAppStore((state) => state.settings);
   const setSettings = useAppStore((state) => state.setSettings);
@@ -208,9 +218,18 @@ export function SettingsClassic() {
     },
     [isMacos, t]
   );
-  const [activeSection, setActiveSection] = useState<SettingsSectionId>(
+  const [internalActiveSection, setInternalActiveSection] = useState<SettingsSectionId>(
     sectionDefs[0]?.id ?? 'timer'
   );
+  const activeSection = controlledActiveSection ?? internalActiveSection;
+  const setActiveSection = useCallback(
+    (section: SettingsSectionId) => {
+      setInternalActiveSection(section);
+      onSectionChange?.(section);
+    },
+    [onSectionChange]
+  );
+
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -1164,30 +1183,21 @@ export function SettingsClassic() {
                 <h2 className="card-header">{t('settings.appearance.title')}</h2>
 
                 <div className="form-group">
-                  <label htmlFor="uiTheme">
-                    {t('settings.appearance.uiTheme', { defaultValue: '外观界面主题' })}
-                  </label>
-                  <select
-                    id="uiTheme"
-                    className="input"
+                  <span className="form-label">{t('settings.appearance.uiTheme', { defaultValue: '外观界面主题' })}</span>
+                  <UiThemeSelector
                     value={localSettings.uiTheme ?? DEFAULT_SETTINGS.uiTheme}
-                    onChange={(e) => {
+                    onChange={(themeId) => {
                       const next = {
                         ...localSettings,
-                        uiTheme: e.target.value as SettingsType['uiTheme'],
+                        uiTheme: themeId as SettingsType['uiTheme'],
                       };
                       setLocalSettings(next);
-                      saveSettingsAuto(next);
+                      void saveSettingsAuto(next);
                     }}
-                  >
-                    <option value="classic">
-                      {t('settings.appearance.uiThemeClassic', { defaultValue: '经典风格 (Classic)' })}
-                    </option>
-                    <option value="modern">
-                      {t('settings.appearance.uiThemeModern', { defaultValue: '现代风格 (Modern ReUI)' })}
-                    </option>
-                  </select>
+                  />
+                  <p className="helper-text">{t('settings.appearance.uiThemeHint')}</p>
                 </div>
+
 
                 <div className="form-group">
                   <label htmlFor="theme">{t('settings.appearance.theme')}</label>

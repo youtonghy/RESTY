@@ -164,11 +164,19 @@
     "appearance": {
       "title": "Appearance",
       "uiTheme": "Interface theme",
-      "uiThemeHint": "Additional interface themes can be selected here when installed.",
+      "uiThemeHint": "Choose your preferred visual theme. You can switch between them at any time.",
       "uiThemes": {
         "classic": "Classic",
-        "modern": "Modern"
+        "classicDesc": "Classic glassmorphism with ambient warmth and balanced colours.",
+        "classicTag1": "Glassmorphism",
+        "classicTag2": "Classic Colours",
+        "modern": "Modern",
+        "modernDesc": "ReUI official modern standard with crisp 1px borders and refined contrast.",
+        "modernTag1": "ReUI Standard",
+        "modernTag2": "1px Border"
       },
+      "preview": "Style Preview",
+      "currentActive": "Active",
       "colorMode": "Colour mode",
       "light": "Light",
       "dark": "Dark",

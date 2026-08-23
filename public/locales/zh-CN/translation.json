@@ -164,11 +164,19 @@
     "appearance": {
       "title": "外观",
       "uiTheme": "界面主题",
-      "uiThemeHint": "安装更多界面主题后，可在此处手动选择。",
+      "uiThemeHint": "选择您偏好的视觉界面主题，支持随时快速切换。",
       "uiThemes": {
-        "classic": "经典",
-        "modern": "现代极简"
+        "classic": "经典风格",
+        "classicDesc": "经典毛玻璃与柔和微光色彩，原汁原味的沉浸休息伴侣。",
+        "classicTag1": "毛玻璃微光",
+        "classicTag2": "经典色彩",
+        "modern": "现代极简",
+        "modernDesc": "ReUI 官方现代规范，精细 1px 微边框与纯净暗黑层级。",
+        "modernTag1": "ReUI 规范",
+        "modernTag2": "1px 微边框"
       },
+      "preview": "风格预览",
+      "currentActive": "当前使用",
       "colorMode": "颜色模式",
       "light": "浅色",
       "dark": "深色",
