@@ -19,7 +19,7 @@ test('UiThemeSelector renders unified big cards and abstract preview canvases', 
     'utf8'
   );
   const cssSource = await readFile(
-    new URL('../src/components/Settings/UiThemeSelector.css', import.meta.url),
+    new URL('../src/themes/modern/UiThemeSelector.css', import.meta.url),
     'utf8'
   );
 

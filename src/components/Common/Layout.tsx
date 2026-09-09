@@ -7,7 +7,6 @@ import { useTheme } from './ThemeProvider';
 import { installUpdate } from '../../utils/api';
 import iconLight from '../../../src-tauri/icons/128x128.png';
 import iconDark from '../../../src-tauri/icons/128x128Night.png';
-import './Layout.css';
 
 interface LayoutProps {
   children: ReactNode;

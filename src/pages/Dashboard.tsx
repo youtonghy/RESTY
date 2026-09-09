@@ -1,3 +1,4 @@
+import { WorkFocusIcon, BreakFocusIcon, ClockIcon, ProgressIcon, CountdownIcon, NextSessionIcon } from '../themes/DashboardIcons';
 import {
   ReactNode,
   useCallback,
@@ -11,7 +12,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import type { CSSProperties, SVGProps } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "../store";
@@ -26,7 +27,6 @@ import {
   type LayoutItem,
 } from "./dashboardDrag";
 import { XIcon } from "../components/Common/Icons";
-import "./Dashboard.css";
 
 type SlotType = Extract<TimerPhase, "work" | "break">;
 
@@ -976,153 +976,6 @@ function useFadeInOnScroll<T extends HTMLElement>(delay: number) {
 
 
 
-const WorkFocusIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    width="100%"
-    height="100%"
-    stroke="currentColor"
-    strokeWidth={1.75}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-    {...props}
-  >
-    <path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" />
-  </svg>
-);
-
-const BreakFocusIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    width="100%"
-    height="100%"
-    stroke="currentColor"
-    strokeWidth={1.75}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-    {...props}
-  >
-    <path d="M10 2v2" />
-    <path d="M14 2v2" />
-    <path d="M16 8a1 1 0 0 1 1 1v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h12Z" />
-    <path d="M6 2v2" />
-    <path d="M17 11h1a2 2 0 0 0 0-4h-1" />
-    <path d="M4 19h14" />
-  </svg>
-);
-
-interface ClockIconProps extends SVGProps<SVGSVGElement> {
-  hour?: number;
-  minute?: number;
-}
-
-const ClockIcon = ({ hour = 3, minute = 0, ...props }: ClockIconProps) => {
-  const hourRotation = (hour % 12) * 30 + minute * 0.5;
-  const minuteRotation = minute * 6;
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      width="100%"
-      height="100%"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="12" x2="12" y2="7" transform={`rotate(${hourRotation} 12 12)`} />
-      <line x1="12" y1="12" x2="12" y2="5" transform={`rotate(${minuteRotation} 12 12)`} />
-    </svg>
-  );
-};
-
-interface ProgressIconProps extends SVGProps<SVGSVGElement> {
-  progress?: number;
-}
-
-const ProgressIcon = ({ progress = 0, ...props }: ProgressIconProps) => {
-  const stepProgress = Math.round(progress * 10) / 10;
-  const rotation = stepProgress * 360;
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      width="100%"
-      height="100%"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <circle cx="12" cy="12" r="9" strokeDasharray="56.5" strokeDashoffset={56.5 * (1 - clamp01(progress))} strokeLinecap="round" opacity={0.3} />
-      <path d="M12 6V12" transform={`rotate(${rotation} 12 12)`} />
-      <circle cx="12" cy="12" r="10" opacity={0.2} />
-    </svg>
-  );
-};
-
-const CountdownIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    width="100%"
-    height="100%"
-    stroke="currentColor"
-    strokeWidth={1.75}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-    {...props}
-  >
-    <path d="M5 22h14" />
-    <path d="M5 2h14" />
-    <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
-    <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
-  </svg>
-);
-
-const NextSessionIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    width="100%"
-    height="100%"
-    stroke="currentColor"
-    strokeWidth={1.75}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    focusable="false"
-    {...props}
-  >
-    <line x1="10" x2="14" y1="2" y2="2" />
-    <line x1="12" x2="15" y1="14" y2="11" />
-    <circle cx="12" cy="14" r="8" />
-  </svg>
-);
-
 interface FeatureCardProps {
   primary: string;
   label: string;
@@ -1835,6 +1688,7 @@ export function Dashboard({
 }: DashboardProps) {
   const { t, i18n } = useTranslation();
   const isZh = i18n.language.startsWith("zh");
+  const modern = useAppStore((state) => state.settings.uiTheme === 'modern');
   const timerPhase = useAppStore((state) => state.timerInfo.phase);
   const timerState = useAppStore((state) => state.timerInfo.state);
   const nextBreakTime = useAppStore((state) => state.timerInfo.nextBreakTime);
@@ -2260,7 +2114,9 @@ export function Dashboard({
       const viewportHeight =
         typeof window !== "undefined" ? window.innerHeight : 900;
       const gap = Math.round(
-        Math.max(12, Math.min(26, viewportWidth * 0.016)),
+        modern
+          ? Math.max(12, Math.min(26, viewportWidth * 0.016))
+          : Math.max(18, Math.min(28, viewportWidth * 0.02)),
       );
       const columnGap = gap;
       const rowGap = gap;
@@ -2311,7 +2167,7 @@ export function Dashboard({
     observer.observe(node);
 
     return () => observer.disconnect();
-  }, [isReadOnly]);
+  }, [isReadOnly, modern]);
 
   const gridStyle: CSSProperties = useMemo(
     () => ({
@@ -3224,6 +3080,7 @@ function DraggableCard({
 }: DraggableCardProps) {
   const { t, i18n } = useTranslation();
   const isZh = i18n.language.startsWith("zh");
+  const modern = useAppStore((state) => state.settings.uiTheme === "modern");
   const [mode, setMode] = useState<"idle" | "dragging" | "resizing">("idle");
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(
     null,
@@ -3663,7 +3520,7 @@ function DraggableCard({
               }}
               aria-label={styleModalCloseLabel}
             >
-              <XIcon size={16} />
+              {modern ? <XIcon size={16} /> : '×'}
             </button>
           </div>
           <div className="card-style-modal-body">
@@ -3703,19 +3560,21 @@ function DraggableCard({
               <div className="card-style-menu-empty">{noStyleLabel}</div>
             )}
           </div>
-          <div className="card-style-modal-footer">
-            <button
-              type="button"
-              className="btn btn-primary card-style-modal-done-btn"
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                closeStyleMenu();
-              }}
-            >
-              {t("common.done", { defaultValue: isZh ? "完成" : "Done" })}
-            </button>
-          </div>
+          {modern && (
+            <div className="card-style-modal-footer">
+              <button
+                type="button"
+                className="btn btn-primary card-style-modal-done-btn"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  closeStyleMenu();
+                }}
+              >
+                {t("common.done", { defaultValue: isZh ? "完成" : "Done" })}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     ) : null;
@@ -3771,7 +3630,7 @@ function DraggableCard({
           }}
           aria-label={removeLabel}
         >
-          <XIcon size={14} />
+          {modern ? <XIcon size={14} /> : '×'}
         </button>
       )}
       {portaledStyleModal}

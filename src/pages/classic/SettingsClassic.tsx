@@ -16,7 +16,6 @@ import {
   type WorkSegment,
 } from '../../types';
 import { UiThemeSelector } from '../../components/Settings/UiThemeSelector';
-import './SettingsClassic.css';
 
 
 const MAX_SEGMENTS = 12;
@@ -1200,7 +1199,7 @@ export function SettingsClassic({
 
 
                 <div className="form-group">
-                  <label htmlFor="theme">{t('settings.appearance.theme')}</label>
+                  <label htmlFor="theme">{t('settings.appearance.colorMode')}</label>
                   <select
                     id="theme"
                     className="input"

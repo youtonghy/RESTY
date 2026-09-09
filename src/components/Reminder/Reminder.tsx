@@ -3,7 +3,6 @@ import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../store';
 import * as api from '../../utils/api';
-import './Reminder.css';
 import { useTheme } from '../Common/ThemeProvider';
 import { Dashboard } from '../../pages/Dashboard';
 

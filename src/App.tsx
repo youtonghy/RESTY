@@ -31,9 +31,6 @@ import * as api from './utils/api';
 import { changeLanguage, normalizeLanguage } from './i18n';
 import { isNewerVersion } from './utils/version';
 import { debugLog } from './utils/debug';
-import './App.css';
-import './themes/classic.css';
-import './themes/modern.css';
 import './i18n';
 
 /**

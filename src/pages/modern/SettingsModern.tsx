@@ -39,7 +39,6 @@ import {
 } from '../../components/Common/Icons';
 import iconLight from '../../../src-tauri/icons/128x128.png';
 import iconDark from '../../../src-tauri/icons/128x128Night.png';
-import './SettingsModern.css';
 
 const MAX_SEGMENTS = 12;
 const MAX_DURATION_MINUTES = 120;

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { UI_THEMES, resolveUiTheme } from '../../themes';
 import { UiThemePreviewCard } from './UiThemePreviewCard';
-import './UiThemeSelector.css';
 
 export interface UiThemeSelectorProps {
   value: string | null | undefined;

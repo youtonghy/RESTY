@@ -10,7 +10,6 @@ import type { AchievementUnlock } from '../../types';
 import * as api from '../../utils/api';
 import { XIcon, LockIcon, LayersIcon, ChevronUpIcon } from '../../components/Common/Icons';
 import { Badge } from '../../components/reui/badge';
-import './AchievementsModern.css';
 
 interface AchievementGroupDefinition {
   id: AchievementGroup;

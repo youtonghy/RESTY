@@ -8,7 +8,6 @@ import {
 } from '../../features/achievements/definitions';
 import type { AchievementUnlock } from '../../types';
 import * as api from '../../utils/api';
-import './AchievementsClassic.css';
 
 interface AchievementGroupDefinition {
   id: AchievementGroup;

@@ -36,3 +36,6 @@ AGENTS.md
 
 # Codex local state
 .codex/
+
+# Local browser comparison artifacts
+output/playwright/

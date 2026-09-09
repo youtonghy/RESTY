@@ -7,7 +7,6 @@ import { augmentSessionsWithMoreRest } from '../utils/analytics';
 import { debugError, debugLog, debugWarn } from '../utils/debug';
 import { XIcon } from '../components/Common/Icons';
 import { Badge } from '../components/reui/badge';
-import './DailyReport.css';
 
 type ReportLevel = 'excellent' | 'good' | 'fair' | 'poor';
 
@@ -239,6 +238,7 @@ const buildDailyReport = (day: Date, daySessions: Session[]): ReportCardData | n
 };
 
 export function DailyReport() {
+  const modern = useAppStore((state) => state.settings.uiTheme === 'modern');
   const { t, i18n } = useTranslation();
   const moreRestEnabled = useAppStore((state) => state.settings.moreRestEnabled);
   const [reports, setReports] = useState<ReportCardData[]>([]);
@@ -583,23 +583,27 @@ export function DailyReport() {
                   className={`report-card level-${report.level}`}
                   onClick={() => setActiveReport(report)}
                 >
-                  <div className="report-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <div className="report-date" style={{ margin: 0 }}>{formatReportDate(report.date)}</div>
-                    <Badge
-                      variant={
-                        report.level === 'excellent'
-                          ? 'success-light'
-                          : report.level === 'good'
-                            ? 'primary-light'
-                            : report.level === 'fair'
-                              ? 'warning-light'
-                              : 'destructive-light'
-                      }
-                      size="sm"
-                    >
-                      {t(`dailyReport.templates.${report.level}.title`)}
-                    </Badge>
-                  </div>
+                  {modern ? (
+                    <div className="report-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <div className="report-date" style={{ margin: 0 }}>{formatReportDate(report.date)}</div>
+                      <Badge
+                        variant={
+                          report.level === 'excellent'
+                            ? 'success-light'
+                            : report.level === 'good'
+                              ? 'primary-light'
+                              : report.level === 'fair'
+                                ? 'warning-light'
+                                : 'destructive-light'
+                        }
+                        size="sm"
+                      >
+                        {t(`dailyReport.templates.${report.level}.title`)}
+                      </Badge>
+                    </div>
+                  ) : (
+                    <div className="report-date">{formatReportDate(report.date)}</div>
+                  )}
                   <div className="report-title">
                     {t(`dailyReport.templates.${report.level}.title`)}
                   </div>
@@ -672,7 +676,7 @@ export function DailyReport() {
                   }}
                   aria-label={t('common.close')}
                 >
-                  <XIcon size={16} />
+                  {modern ? <XIcon size={16} /> : '×'}
                 </button>
               </div>
               <div className="daily-report-modal-body">

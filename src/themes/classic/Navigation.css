@@ -1,0 +1,89 @@
+.navigation {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  /* Align nav buttons to the right on mobile as well */
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  z-index: 1000;
+  box-shadow: var(--shadow-md);
+}
+
+.nav-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-sm);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-decoration: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  transition: all 0.2s;
+  min-width: 56px;
+  cursor: pointer;
+  --nav-accent: var(--color-primary);
+  --nav-accent-bg: rgba(59, 130, 246, 0.18);
+}
+
+.nav-item:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.nav-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--nav-accent);
+}
+
+.nav-item--dashboard {
+  --nav-accent: var(--color-primary);
+  --nav-accent-bg: rgba(59, 130, 246, 0.18);
+}
+
+.nav-item--analytics {
+  --nav-accent: var(--color-success);
+  --nav-accent-bg: rgba(16, 185, 129, 0.18);
+}
+
+.nav-item--settings {
+  --nav-accent: var(--color-warning);
+  --nav-accent-bg: rgba(245, 158, 11, 0.18);
+}
+
+.nav-item--achievements {
+  --nav-accent: #f97316;
+  --nav-accent-bg: rgba(249, 115, 22, 0.2);
+}
+
+.nav-item.active {
+  color: var(--nav-accent);
+  background: var(--nav-accent-bg);
+}
+
+.nav-item.active:hover {
+  color: var(--nav-accent);
+  background: var(--nav-accent-bg);
+}
+
+/* Desktop styles */
+@media (min-width: 769px) {
+  .navigation {
+    position: static;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    /* Right-align nav buttons on desktop */
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-lg);
+    margin-bottom: calc(var(--spacing-sm) + var(--spacing-xs));
+  }
+}

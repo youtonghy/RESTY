@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, ReactNode } from 'react';
 import { useAppStore } from '../../store';
 import type { Theme } from '../../types';
 import { resolveUiTheme } from '../../themes';
+import { ThemeStyles } from '../../themes/ThemeStyles';
 import { updateTrayIconTheme } from '../../utils/tray';
 
 interface ThemeContextType {
@@ -21,7 +22,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setSettings = useAppStore((state) => state.setSettings);
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const updateTheme = () => {
       let theme: 'light' | 'dark' = 'light';
 
@@ -49,7 +50,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mediaQuery.removeEventListener('change', handler);
   }, [themePreference]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute('data-ui-theme', resolveUiTheme(uiThemePreference));
   }, [uiThemePreference]);
 
@@ -65,6 +66,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ theme: themePreference, effectiveTheme, setTheme }}>
+      <ThemeStyles theme={uiThemePreference} />
       {children}
     </ThemeContext.Provider>
   );

@@ -37,7 +37,7 @@ test('Achievements page implements 5-card stack collapse and expansion logic', a
 });
 
 test('Achievements css contains 3D stacked card styles and hover interaction', async () => {
-  const cssSource = await readFile(new URL('../src/pages/modern/AchievementsModern.css', import.meta.url), 'utf8');
+  const cssSource = await readFile(new URL('../src/themes/modern/Achievements.css', import.meta.url), 'utf8');
 
   assert.match(cssSource, /\.achievement-stack-card/);
   assert.match(cssSource, /\.achievement-collapse-card/);

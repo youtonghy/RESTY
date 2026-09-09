@@ -1,0 +1,697 @@
+/* ==========================================================================
+   RESTY UI Theme Selector & Abstract Style Preview Cards
+   统一现代感大卡片与抽象设计语言微缩画板
+   ========================================================================== */
+
+.ui-theme-selector {
+  width: 100%;
+  margin: 8px 0 16px;
+}
+
+.ui-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+@media (min-width: 680px) {
+  .ui-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   大主题卡片 (Theme Preview Card)
+   -------------------------------------------------------------------------- */
+.ui-theme-preview-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background-color: var(--color-surface, #ffffff);
+  border: 2px solid var(--color-border, #e5e7eb);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.22s ease,
+              box-shadow 0.22s ease,
+              background-color 0.22s ease;
+  user-select: none;
+  outline: none;
+}
+
+.ui-theme-preview-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-border-hover, #cbd5e1);
+  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
+}
+
+.ui-theme-preview-card:focus-visible {
+  border-color: var(--color-primary, #3b82f6);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.ui-theme-preview-card.is-active {
+  border-color: var(--color-primary, #3b82f6);
+  box-shadow: 0 0 0 1.5px var(--color-primary, #3b82f6),
+              0 14px 28px -8px rgba(59, 130, 246, 0.18);
+  background-color: var(--color-surface, #ffffff);
+}
+
+[data-theme='dark'] .ui-theme-preview-card {
+  background-color: var(--color-surface, #1f2937);
+  border-color: var(--color-border, #374151);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='dark'] .ui-theme-preview-card:hover {
+  border-color: var(--color-border-hover, #4b5563);
+  box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='dark'] .ui-theme-preview-card.is-active {
+  border-color: var(--color-primary, #60a5fa);
+  box-shadow: 0 0 0 1.5px var(--color-primary, #60a5fa),
+              0 14px 32px -8px rgba(0, 0, 0, 0.7);
+}
+
+/* 现代 ReUI 宿主环境下的微调 */
+
+
+
+.ui-theme-preview-card.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   顶部角标 (Top Badge)
+   -------------------------------------------------------------------------- */
+.ui-theme-card__badge-wrapper {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+}
+
+.ui-theme-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-text-secondary, #64748b);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  transition: all 0.2s ease;
+}
+
+[data-theme='dark'] .ui-theme-card__badge {
+  background: rgba(15, 23, 42, 0.75);
+  color: #cbd5e1;
+  border-color: rgba(51, 65, 85, 0.8);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.ui-theme-card__badge.is-active {
+  background: var(--color-primary, #3b82f6);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px -1px rgba(59, 130, 246, 0.4);
+}
+
+
+
+/* --------------------------------------------------------------------------
+   微缩抽象设计画板容器 (Mini Design Canvas Container)
+   -------------------------------------------------------------------------- */
+.ui-theme-card__canvas-container {
+  width: 100%;
+  padding: 12px 12px 0;
+}
+
+.preview-canvas {
+  width: 100%;
+  height: 140px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 8px;
+  gap: 6px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* ==========================================================================
+   Classic 主题微缩画板 (Classic Mini Style Tokens)
+   ========================================================================== */
+.preview-canvas--classic {
+  background: linear-gradient(135deg, #f0f7ff 0%, #e2effe 50%, #f8fafc 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  box-shadow: inset 0 1px 3px rgba(59, 130, 246, 0.08);
+}
+
+[data-theme='dark'] .preview-canvas--classic {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #172554 100%);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Classic 顶栏微缩 */
+.classic-mini-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 12px;
+  padding: 0 2px;
+}
+
+.classic-mini-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.classic-mini-dot--red { background-color: #ef4444; }
+.classic-mini-dot--yellow { background-color: #f59e0b; }
+.classic-mini-dot--green { background-color: #10b981; }
+
+.classic-mini-title-bar {
+  margin-left: 6px;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(59, 130, 246, 0.35);
+}
+
+/* Classic 布局主体 */
+.classic-mini-body {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+
+.classic-mini-sidebar {
+  width: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.classic-mini-nav-item {
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.25);
+}
+
+.classic-mini-nav-item.is-active {
+  background: #3b82f6;
+  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.4);
+}
+
+.classic-mini-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.classic-mini-card {
+  border-radius: 6px;
+  padding: 5px 6px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-theme='dark'] .classic-mini-card {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(71, 85, 105, 0.6);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.classic-mini-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.classic-mini-text-line {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.4);
+}
+
+.classic-mini-text-line--title {
+  width: 48px;
+  background: #3b82f6;
+}
+
+.classic-mini-text-line--sm {
+  width: 32px;
+}
+
+.classic-mini-tag {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+}
+.classic-mini-tag--blue {
+  background: rgba(59, 130, 246, 0.25);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.classic-mini-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(226, 232, 240, 0.9);
+  overflow: hidden;
+}
+
+[data-theme='dark'] .classic-mini-progress {
+  background: rgba(51, 65, 85, 0.7);
+}
+
+.classic-mini-progress-fill {
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+}
+
+.classic-mini-card-footer {
+  display: flex;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.classic-mini-btn {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.classic-mini-btn--blue {
+  width: 24px;
+  background: #3b82f6;
+  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.4);
+}
+
+.classic-mini-btn--subtle {
+  width: 16px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
+.classic-mini-pill-row {
+  display: flex;
+  gap: 4px;
+}
+
+.classic-mini-pill {
+  width: 18px;
+  height: 5px;
+  border-radius: 2px;
+}
+.classic-mini-pill--green { background-color: #10b981; }
+.classic-mini-pill--orange { background-color: #f59e0b; }
+
+/* ==========================================================================
+   Modern ReUI 主题微缩画板 (Modern ReUI Mini Style Tokens)
+   ========================================================================== */
+.preview-canvas--modern {
+  background-color: #fafafa;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme='dark'] .preview-canvas--modern {
+  background-color: #09090b;
+  border: 1px solid #27272a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Modern 顶栏微缩 */
+.modern-mini-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 12px;
+  padding: 0 2px;
+  border-bottom: 1px solid #f4f4f5;
+  padding-bottom: 4px;
+}
+
+[data-theme='dark'] .modern-mini-header {
+  border-bottom-color: #18181b;
+}
+
+.modern-mini-brand {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.modern-mini-brand-icon {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: #18181b;
+}
+
+[data-theme='dark'] .modern-mini-brand-icon {
+  background: #fafafa;
+}
+
+.modern-mini-brand-title {
+  width: 32px;
+  height: 4px;
+  border-radius: 1px;
+  background: #71717a;
+}
+
+.modern-mini-header-actions {
+  display: flex;
+  gap: 3px;
+}
+
+.modern-mini-action-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #d4d4d8;
+}
+
+[data-theme='dark'] .modern-mini-action-dot {
+  background: #3f3f46;
+}
+
+/* Modern 布局主体 */
+.modern-mini-body {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+
+.modern-mini-sidebar {
+  width: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 2px;
+  border-right: 1px solid #f4f4f5;
+  padding-right: 4px;
+}
+
+[data-theme='dark'] .modern-mini-sidebar {
+  border-right-color: #18181b;
+}
+
+.modern-mini-nav-item {
+  height: 8px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.modern-mini-nav-item.is-active {
+  background: #e4e4e7;
+}
+
+[data-theme='dark'] .modern-mini-nav-item.is-active {
+  background: #27272a;
+}
+
+.modern-mini-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.modern-mini-card {
+  border-radius: 4px;
+  padding: 5px 6px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-theme='dark'] .modern-mini-card {
+  background: #18181b;
+  border-color: #27272a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.modern-mini-card--muted {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+}
+
+[data-theme='dark'] .modern-mini-card--muted {
+  background: #121214;
+  border-color: #27272a;
+}
+
+.modern-mini-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modern-mini-text-line {
+  height: 4px;
+  border-radius: 1px;
+  background: #a1a1aa;
+}
+
+.modern-mini-text-line--title {
+  width: 42px;
+  background: #18181b;
+}
+
+[data-theme='dark'] .modern-mini-text-line--title {
+  background: #fafafa;
+}
+
+.modern-mini-text-line--sm {
+  width: 28px;
+  background: #71717a;
+}
+
+/* ReUI 现代 Switch 开关微缩 */
+.modern-mini-switch {
+  width: 14px;
+  height: 8px;
+  border-radius: 999px;
+  background: #18181b;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 1px;
+  box-sizing: border-box;
+}
+
+[data-theme='dark'] .modern-mini-switch {
+  background: #22c55e;
+}
+
+.modern-mini-switch-thumb {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  margin-left: auto;
+}
+
+/* ReUI 现代 Segmented 分段控制器微缩 */
+.modern-mini-segmented {
+  display: flex;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  border-radius: 3px;
+  padding: 1px;
+  gap: 1px;
+}
+
+[data-theme='dark'] .modern-mini-segmented {
+  background: #121214;
+  border-color: #27272a;
+}
+
+.modern-mini-segmented-item {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.modern-mini-segmented-item.is-active {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='dark'] .modern-mini-segmented-item.is-active {
+  background: #27272a;
+}
+
+.modern-mini-card-footer {
+  display: flex;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.modern-mini-btn {
+  height: 7px;
+  border-radius: 2px;
+}
+
+.modern-mini-btn--primary {
+  width: 26px;
+  background: #18181b;
+}
+
+[data-theme='dark'] .modern-mini-btn--primary {
+  background: #fafafa;
+}
+
+.modern-mini-btn--ghost {
+  width: 16px;
+  border: 1px solid #e4e4e7;
+  background: transparent;
+}
+
+[data-theme='dark'] .modern-mini-btn--ghost {
+  border-color: #3f3f46;
+}
+
+.modern-mini-badge-row {
+  display: flex;
+  gap: 3px;
+}
+
+.modern-mini-badge {
+  width: 14px;
+  height: 5px;
+  border-radius: 2px;
+  background: #e4e4e7;
+}
+
+[data-theme='dark'] .modern-mini-badge {
+  background: #27272a;
+}
+
+/* --------------------------------------------------------------------------
+   卡片底部内容 (Card Meta & Info Content)
+   -------------------------------------------------------------------------- */
+.ui-theme-card__content {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.ui-theme-card__header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ui-theme-card__title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ui-theme-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary, #0f172a);
+  line-height: 1.25;
+}
+
+[data-theme='dark'] .ui-theme-card__title {
+  color: var(--color-text-primary, #f8fafc);
+}
+
+.ui-theme-card__identifier {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-tertiary, #94a3b8);
+}
+
+/* 单选指示器 */
+.ui-theme-card__radio-indicator {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border, #cbd5e1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.ui-theme-card__radio-indicator.is-active {
+  border-color: var(--color-primary, #3b82f6);
+  background-color: var(--color-primary, #3b82f6);
+}
+
+
+
+.ui-theme-card__description {
+  font-size: 12.5px;
+  color: var(--color-text-secondary, #64748b);
+  line-height: 1.45;
+  margin: 0;
+  flex: 1;
+}
+
+[data-theme='dark'] .ui-theme-card__description {
+  color: var(--color-text-secondary, #94a3b8);
+}
+
+.ui-theme-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ui-theme-card__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  background-color: var(--color-surface-secondary, #f1f5f9);
+  color: var(--color-text-secondary, #475569);
+  border: 1px solid var(--color-border, #e2e8f0);
+}
+
+[data-theme='dark'] .ui-theme-card__tag {
+  background-color: rgba(51, 65, 85, 0.4);
+  color: #cbd5e1;
+  border-color: rgba(71, 85, 105, 0.5);
+}

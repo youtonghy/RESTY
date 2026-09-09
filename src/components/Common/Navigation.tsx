@@ -7,8 +7,7 @@ import {
   AnalyticsIcon,
   AchievementsIcon,
   SettingsIcon,
-} from './Icons';
-import './Navigation.css';
+} from '../../themes/NavigationIcons';
 
 /**
  * 主导航组件：根据当前路由高亮菜单，并提供多语言标签。
