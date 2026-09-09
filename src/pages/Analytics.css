@@ -139,6 +139,7 @@
 }
 
 .stat-card {
+  container-type: inline-size;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -188,20 +189,16 @@
 }
 
 .stat-value {
-  font-size: clamp(1.4rem, 1.2rem + 1.2vw, 2.1rem);
+  font-size: clamp(1rem, 10cqi, 2.1rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   font-feature-settings: 'tnum' 1;
   color: var(--color-text-primary);
   margin-bottom: 0.25rem;
   line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .stat-label {
@@ -777,10 +774,6 @@
 
   .details-row {
     grid-template-columns: 1fr; /* stack on small screens */
-  }
-
-  .stat-value {
-    font-size: 1.5rem;
   }
 
   .stat-icon {

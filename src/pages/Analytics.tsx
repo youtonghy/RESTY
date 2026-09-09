@@ -5,6 +5,7 @@ import * as api from '../utils/api';
 import { debugError, debugLog, debugWarn } from '../utils/debug';
 import type { AnalyticsData, AnalyticsQuery, Session } from '../types';
 import { augmentSessionsWithMoreRest } from '../utils/analytics';
+import { getAnalyticsDuration } from '../utils/analyticsDuration';
 import './Analytics.css';
 
 type TimeRange = 'today' | 'week' | 'month' | 'year' | 'custom';
@@ -737,23 +738,10 @@ export function Analytics() {
     };
   }, [loadAnalytics, loadHeatmapData]);
 
-  /** 将秒数格式化为"小时+分钟"文案，不显示秒数。 */
+  /** 小时保留最多一位小数，避免统计卡片文案过长。 */
   const formatDuration = (seconds: number): string => {
-    const totalSeconds = Math.max(0, Math.round(seconds));
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-
-    if (hours >= 100) {
-      return `${hours}${t('common.hours')}`;
-    }
-
-    const parts: string[] = [];
-    if (hours > 0) {
-      parts.push(`${hours}${t('common.hours')}`);
-    }
-    parts.push(`${minutes}${t('common.minutes')}`);
-
-    return parts.join(' ');
+    const { value, unit } = getAnalyticsDuration(seconds);
+    return `${value} ${t(unit)}`;
   };
 
   const sessionsWithMoreRest = useMemo(() => {
