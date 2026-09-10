@@ -341,7 +341,6 @@ pub(crate) async fn update_tray_menu(app: &tauri::AppHandle, language: &str) {
 pub(crate) async fn update_tray_menu(_app: &tauri::AppHandle, _language: &str) {}
 
 /// Shared handler for tray actions used by both native menus and the custom window.
-
 pub(crate) async fn handle_tray_action(
     action: &str,
     app: tauri::AppHandle,
@@ -677,7 +676,6 @@ pub fn run() {
                 let mut tray_builder = TrayIconBuilder::with_id(MAIN_TRAY_ID)
                     .menu(&menu)
                     .icon_as_template(cfg!(target_os = "macos"))
-
                     .on_menu_event(|app, event| {
                         let app = app.clone();
                         let action = event.id().as_ref().to_string();

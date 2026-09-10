@@ -141,7 +141,6 @@ pub async fn save_settings(
     apply_macos_menu_bar_only(&app, settings.macos_menu_bar_only)
 }
 
-
 /// List audio files in the configured rest music directory.
 #[tauri::command]
 pub async fn get_rest_music_files(state: State<'_, AppState>) -> Result<Vec<String>, String> {
@@ -534,7 +533,6 @@ pub async fn import_app_data_from_file(
 
     Ok(normalized)
 }
-
 
 /// Open the 1-minute pre-break reminder window.
 #[tauri::command]

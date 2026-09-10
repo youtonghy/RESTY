@@ -98,7 +98,6 @@ impl std::fmt::Display for Language {
     }
 }
 
-
 /// Reminder display mode
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
