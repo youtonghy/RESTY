@@ -9,3 +9,12 @@
 - 编写单元测试，确保每次修改后对应文件的测试通过。
 - /src-tauri 是Rust工程目录.
 - 提交的时候只使用系统用户名, 不要加agent的名字
+
+## Worktree 工作流
+
+- 简单修正（typo、单行修改、小配置调整等）直接在当前工作区完成。
+- 复杂任务（新功能、跨模块改动、重构等）一律在 git worktree 中完成：
+  1. 创建：`git worktree add ../RESTY-<task-slug> -b worktree/<task-slug>`（基于当前分支）。
+  2. 在 worktree 目录内完成开发、`cargo check`、测试与 commit。
+  3. Handoff：回到主仓库，将该分支合并（merge 或 cherry-pick）回当前分支，处理冲突并重新验证。
+  4. 清理：`git worktree remove ../RESTY-<task-slug>`；确认已合并后删除临时分支 `git branch -d worktree/<task-slug>`。
