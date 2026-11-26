@@ -707,7 +707,9 @@
   );
   box-shadow: 0 0 16px var(--progress-glow, rgba(94, 160, 255, 0.35));
   opacity: 0.28; /* subtle tint to keep text readable */
-  transition: width 0.4s ease, background 0.4s ease;
+  /* No transition here: --progress updates every second, and WebKit leaks every
+     restarted width/gradient transition on this pseudo-element (~1 per second,
+     GBs after days in WKWebView). Keep the fill change instantaneous. */
 }
 
 .tile-card:hover {
