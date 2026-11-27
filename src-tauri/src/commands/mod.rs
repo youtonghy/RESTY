@@ -201,7 +201,17 @@ pub fn start_work(state: State<'_, AppState>) -> Result<(), String> {
 /// 用户通过“立刻休息”等操作手动进入休息时，全屏/浮窗提醒与自动循环
 /// 行为保持一致。
 #[tauri::command]
-pub fn start_break(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+pub async fn start_break(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    // Settle the running work session first; `start_break` replaces the
+    // session id, which would otherwise strand its zero-duration placeholder.
+    if let Some(work_session) = state.timer_service.finish_current_work_session() {
+        state
+            .database_service
+            .save_or_update_session(&work_session)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+
     state
         .timer_service
         .start_break()
@@ -405,8 +415,22 @@ pub async fn export_config(state: State<'_, AppState>) -> Result<String, String>
         .map_err(|e| AppError::ExportFailed(e.to_string()).to_string())
 }
 
+/// Newest `AppDataPackage` layout this build can read.
+const CURRENT_SCHEMA_VERSION: u32 = 1;
+
 fn default_schema_version() -> u32 {
-    1
+    CURRENT_SCHEMA_VERSION
+}
+
+fn validate_schema_version(version: u32) -> Result<(), String> {
+    if version == 0 || version > CURRENT_SCHEMA_VERSION {
+        return Err(AppError::ImportFailed(format!(
+            "Unsupported data schema version {} (supported: 1..={})",
+            version, CURRENT_SCHEMA_VERSION
+        ))
+        .to_string());
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -417,10 +441,11 @@ struct AppDataPackage {
     #[serde(default)]
     exported_at: Option<DateTime<Utc>>,
     settings: Settings,
+    /// `None` (field absent) keeps the current history instead of clearing it.
     #[serde(default)]
-    sessions: Vec<Session>,
+    sessions: Option<Vec<Session>>,
     #[serde(default)]
-    achievements: Vec<AchievementUnlock>,
+    achievements: Option<Vec<AchievementUnlock>>,
 }
 
 /// Export settings and analytics data to a file
@@ -459,8 +484,8 @@ pub async fn export_app_data_to_file(
         schema_version: default_schema_version(),
         exported_at: Some(Utc::now()),
         settings,
-        sessions,
-        achievements,
+        sessions: Some(sessions),
+        achievements: Some(achievements),
     };
 
     let json = serde_json::to_string_pretty(&payload)
@@ -469,6 +494,21 @@ pub async fn export_app_data_to_file(
     std::fs::write(&target, json).map_err(|e| AppError::ExportFailed(e.to_string()).to_string())?;
 
     Ok(())
+}
+
+/// Push timer-related settings into the running timer service.
+fn apply_timer_settings(state: &State<'_, AppState>, settings: &Settings) -> Result<(), String> {
+    state.timer_service.update_timer_configuration(
+        settings.work_duration,
+        settings.break_duration,
+        settings.enable_force_break,
+        settings.segmented_work_enabled,
+        settings.work_segments.clone(),
+    );
+    state
+        .timer_service
+        .update_flow_mode(settings.flow_mode_enabled)
+        .map_err(|e| e.to_string())
 }
 
 /// Import settings and analytics data from a file
@@ -487,6 +527,7 @@ pub async fn import_app_data_from_file(
         .map_err(|e| AppError::ImportFailed(e.to_string()).to_string())?;
     let payload: AppDataPackage = serde_json::from_str(&content)
         .map_err(|e| AppError::ImportFailed(e.to_string()).to_string())?;
+    validate_schema_version(payload.schema_version)?;
 
     let mut settings = payload.settings;
     if !settings.autostart && settings.silent_autostart {
@@ -495,33 +536,67 @@ pub async fn import_app_data_from_file(
 
     validate_settings(&settings)?;
 
-    state.timer_service.update_timer_configuration(
-        settings.work_duration,
-        settings.break_duration,
-        settings.enable_force_break,
-        settings.segmented_work_enabled,
-        settings.work_segments.clone(),
-    );
-    state
-        .timer_service
-        .update_flow_mode(settings.flow_mode_enabled)
+    // Snapshot everything the import touches so a failure part-way through
+    // can restore the previous state instead of leaving a half-applied import.
+    let database = &state.database_service;
+    let previous_settings = database.settings_snapshot().await;
+    let previous_sessions = database.get_sessions().await.map_err(|e| e.to_string())?;
+    let previous_achievements = database
+        .get_achievements()
+        .await
         .map_err(|e| e.to_string())?;
 
-    state
-        .database_service
-        .replace_sessions(payload.sessions)
-        .await
-        .map_err(|e| e.to_string())?;
-    state
-        .database_service
-        .replace_achievements(payload.achievements)
-        .await
-        .map_err(|e| e.to_string())?;
-    state
-        .database_service
-        .save_settings_without_achievements(&settings)
-        .await
-        .map_err(|e| e.to_string())?;
+    let apply_result: Result<(), String> = async {
+        apply_timer_settings(&state, &settings)?;
+        if let Some(sessions) = payload.sessions {
+            database
+                .replace_sessions(sessions)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        if let Some(achievements) = payload.achievements {
+            database
+                .replace_achievements(achievements)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        database
+            .save_settings_without_achievements(&settings)
+            .await
+            .map_err(|e| e.to_string())
+    }
+    .await;
+
+    if let Err(error) = apply_result {
+        let mut rollback_errors = Vec::new();
+        if let Err(e) = apply_timer_settings(&state, &previous_settings) {
+            rollback_errors.push(e);
+        }
+        if let Err(e) = database.replace_sessions(previous_sessions).await {
+            rollback_errors.push(e.to_string());
+        }
+        if let Err(e) = database.replace_achievements(previous_achievements).await {
+            rollback_errors.push(e.to_string());
+        }
+        if let Err(e) = database
+            .save_settings_without_achievements(&previous_settings)
+            .await
+        {
+            rollback_errors.push(e.to_string());
+        }
+
+        if rollback_errors.is_empty() {
+            return Err(error);
+        }
+        eprintln!("Import rollback incomplete: {}", rollback_errors.join("; "));
+        return Err(AppError::ImportFailed(format!(
+            "{} (rollback incomplete: {})",
+            error,
+            rollback_errors.join("; ")
+        ))
+        .to_string());
+    }
+
     let normalized = state
         .database_service
         .load_settings()
@@ -706,4 +781,37 @@ fn validate_settings(settings: &Settings) -> Result<(), String> {
         return Err(AppError::InvalidOpacity.to_string());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::{validate_schema_version, AppDataPackage, CURRENT_SCHEMA_VERSION};
+    use crate::models::Settings;
+
+    #[test]
+    fn rejects_unknown_schema_versions() {
+        assert!(validate_schema_version(CURRENT_SCHEMA_VERSION).is_ok());
+        assert!(validate_schema_version(0).is_err());
+        assert!(validate_schema_version(CURRENT_SCHEMA_VERSION + 1).is_err());
+    }
+
+    #[test]
+    fn missing_history_fields_are_distinguished_from_empty_ones() {
+        let settings = serde_json::to_value(Settings::default()).unwrap();
+
+        let missing: AppDataPackage =
+            serde_json::from_value(serde_json::json!({ "settings": settings })).unwrap();
+        assert_eq!(missing.schema_version, CURRENT_SCHEMA_VERSION);
+        assert!(missing.sessions.is_none());
+        assert!(missing.achievements.is_none());
+
+        let empty: AppDataPackage = serde_json::from_value(serde_json::json!({
+            "settings": settings,
+            "sessions": [],
+            "achievements": [],
+        }))
+        .unwrap();
+        assert_eq!(empty.sessions.map(|s| s.len()), Some(0));
+        assert_eq!(empty.achievements.map(|a| a.len()), Some(0));
+    }
 }

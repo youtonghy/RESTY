@@ -7,6 +7,7 @@ use chrono::Utc;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::{watch, Mutex, RwLock};
 
@@ -86,6 +87,41 @@ pub struct DatabaseService {
     /// window blank. Every accessor waits on this gate, so a session written
     /// before the load finishes can never be overwritten by the loaded snapshot.
     persisted_ready: watch::Sender<bool>,
+    /// Set when `sessions.json` exists but could not be read or backed up.
+    /// Writing the (empty) cache would overwrite history we never saw, so
+    /// persistence is refused for the rest of this run.
+    sessions_write_blocked: AtomicBool,
+    /// Same guard for `achievements.json`.
+    achievements_write_blocked: AtomicBool,
+}
+
+/// Outcome of reading a persisted JSON history file.
+enum HistoryRead<T> {
+    Missing,
+    Loaded(T),
+    /// Parse/encoding failure; the file was renamed to a `.corrupted.*` backup.
+    Recovered,
+    /// The file could not be read or backed up and is left untouched.
+    Unavailable(String),
+}
+
+/// Effective seconds of `session` that fall inside `[range_start, range_end]`.
+///
+/// Wall-clock overlap is scaled by `duration / span` so time the session spent
+/// paused (recorded as `end - start > duration`) is not counted as activity.
+pub(crate) fn effective_overlap_seconds(
+    session: &Session,
+    range_start: chrono::DateTime<Utc>,
+    range_end: chrono::DateTime<Utc>,
+) -> i64 {
+    let start = session.start_time.max(range_start);
+    let end = session.end_time.min(range_end);
+    let overlap = (end - start).num_seconds().max(0);
+    let span = (session.end_time - session.start_time).num_seconds();
+    if overlap == 0 || span <= 0 || session.duration <= 0 || session.duration >= span {
+        return overlap;
+    }
+    overlap * session.duration / span
 }
 
 impl DatabaseService {
@@ -106,6 +142,8 @@ impl DatabaseService {
             file_write_lock: Mutex::new(()),
             data_dir,
             persisted_ready: watch::channel(false).0,
+            sessions_write_blocked: AtomicBool::new(false),
+            achievements_write_blocked: AtomicBool::new(false),
         }
     }
 
@@ -133,16 +171,15 @@ impl DatabaseService {
     /// (comparatively slow) reconciliation finishes.
     /// 加载会话与成就历史并补齐成就（在启动关键路径之外执行）。
     pub async fn initialize_persisted_data(&self) -> AppResult<()> {
-        let load_result = async {
-            self.load_sessions_from_file().await?;
-            self.load_achievements_from_file().await
-        }
-        .await;
+        let sessions_result = self.load_sessions_from_file().await;
+        let achievements_result = self.load_achievements_from_file().await;
 
         // Open the gate even on failure, otherwise every session read/write
-        // would block forever on a transient disk error.
+        // would block forever on a transient disk error. Files that failed to
+        // load are write-blocked, so the empty cache cannot overwrite them.
         mark_persisted_ready(&self.persisted_ready);
-        load_result?;
+        sessions_result?;
+        achievements_result?;
 
         self.reconcile_achievements().await?;
 
@@ -170,12 +207,6 @@ impl DatabaseService {
     }
 
     /// Gated write guard for `sessions`.
-    async fn sessions_write(&self) -> tokio::sync::RwLockWriteGuard<'_, Vec<Session>> {
-        self.wait_persisted_ready().await;
-        self.sessions.write().await
-    }
-
-    /// Gated guard for `achievements`.
     async fn achievements_lock(&self) -> tokio::sync::MutexGuard<'_, Vec<AchievementUnlock>> {
         self.wait_persisted_ready().await;
         self.achievements.lock().await
@@ -313,54 +344,79 @@ impl DatabaseService {
         Ok(())
     }
 
-    /// Load sessions from file
-    async fn load_sessions_from_file(&self) -> AppResult<()> {
-        let file_path = self.sessions_file();
-
-        if file_path.exists() {
-            let content = fs::read_to_string(&file_path).map_err(|e| {
-                AppError::DatabaseError(format!("Failed to read sessions file: {}", e))
-            })?;
-
-            let loaded_sessions: Vec<Session> = match serde_json::from_str(&content) {
-                Ok(sessions) => sessions,
-                Err(e) => {
-                    let _ = self.backup_corrupted_file(&file_path)?;
-                    eprintln!("Failed to parse sessions; starting with empty cache: {}", e);
-                    Vec::new()
-                }
-            };
-
-            let mut sessions = self.sessions.write().await;
-            *sessions = loaded_sessions;
+    /// Read and parse a history file without ever leaving it in a state
+    /// where a later write could silently replace unread data.
+    fn read_history_file<T: serde::de::DeserializeOwned>(&self, path: &Path) -> HistoryRead<T> {
+        if !path.exists() {
+            return HistoryRead::Missing;
         }
 
-        Ok(())
+        let bytes = match fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                return HistoryRead::Unavailable(format!(
+                    "Failed to read {}: {}",
+                    path.display(),
+                    e
+                ))
+            }
+        };
+
+        let parse_error = match String::from_utf8(bytes) {
+            Ok(content) => match serde_json::from_str::<T>(&content) {
+                Ok(value) => return HistoryRead::Loaded(value),
+                Err(e) => e.to_string(),
+            },
+            Err(e) => format!("invalid UTF-8: {}", e),
+        };
+
+        match self.backup_corrupted_file(path) {
+            Ok(_) => {
+                eprintln!(
+                    "Failed to parse {}; starting empty: {}",
+                    path.display(),
+                    parse_error
+                );
+                HistoryRead::Recovered
+            }
+            Err(e) => HistoryRead::Unavailable(format!(
+                "Failed to parse {} ({}) and back it up: {}",
+                path.display(),
+                parse_error,
+                e
+            )),
+        }
+    }
+
+    /// Load sessions from file
+    async fn load_sessions_from_file(&self) -> AppResult<()> {
+        match self.read_history_file::<Vec<Session>>(&self.sessions_file()) {
+            HistoryRead::Missing | HistoryRead::Recovered => Ok(()),
+            HistoryRead::Loaded(loaded) => {
+                *self.sessions.write().await = loaded;
+                Ok(())
+            }
+            HistoryRead::Unavailable(message) => {
+                self.sessions_write_blocked.store(true, Ordering::SeqCst);
+                Err(AppError::DatabaseError(message))
+            }
+        }
     }
 
     /// Load achievements from file
     async fn load_achievements_from_file(&self) -> AppResult<()> {
-        let file_path = self.achievements_file();
-
-        if file_path.exists() {
-            let content = fs::read_to_string(&file_path).map_err(|e| {
-                AppError::DatabaseError(format!("Failed to read achievements file: {}", e))
-            })?;
-
-            let loaded: Vec<AchievementUnlock> = match serde_json::from_str(&content) {
-                Ok(achievements) => achievements,
-                Err(e) => {
-                    let _ = self.backup_corrupted_file(&file_path)?;
-                    eprintln!("Failed to parse achievements; starting empty: {}", e);
-                    Vec::new()
-                }
-            };
-
-            let mut achievements = self.achievements.lock().await;
-            *achievements = loaded;
+        match self.read_history_file::<Vec<AchievementUnlock>>(&self.achievements_file()) {
+            HistoryRead::Missing | HistoryRead::Recovered => Ok(()),
+            HistoryRead::Loaded(loaded) => {
+                *self.achievements.lock().await = loaded;
+                Ok(())
+            }
+            HistoryRead::Unavailable(message) => {
+                self.achievements_write_blocked
+                    .store(true, Ordering::SeqCst);
+                Err(AppError::DatabaseError(message))
+            }
         }
-
-        Ok(())
     }
 
     fn is_completed_work(session: &Session) -> bool {
@@ -436,6 +492,12 @@ impl DatabaseService {
     }
 
     async fn persist_achievements(&self, achievements: &[AchievementUnlock]) -> AppResult<()> {
+        if self.achievements_write_blocked.load(Ordering::SeqCst) {
+            return Err(AppError::DatabaseError(
+                "achievements.json could not be loaded; refusing to overwrite it".to_string(),
+            ));
+        }
+
         let json = serde_json::to_string_pretty(achievements).map_err(|e| {
             AppError::DatabaseError(format!("Failed to serialize achievements: {}", e))
         })?;
@@ -446,14 +508,38 @@ impl DatabaseService {
         Ok(())
     }
 
-    async fn persist_sessions(&self, sessions: &[Session]) -> AppResult<()> {
-        let json = serde_json::to_string_pretty(sessions)
-            .map_err(|e| AppError::DatabaseError(format!("Failed to serialize sessions: {}", e)))?;
-
+    /// Apply `mutate` to the session cache and persist the result.
+    ///
+    /// The file lock is taken before the snapshot so concurrent writers reach
+    /// disk in the same order they changed the cache; otherwise an older
+    /// snapshot could land after a newer one and drop a record.
+    /// `mutate` returns whether anything changed; unchanged caches skip the write.
+    async fn mutate_sessions<F>(&self, mutate: F) -> AppResult<Option<Vec<Session>>>
+    where
+        F: FnOnce(&mut Vec<Session>) -> bool,
+    {
+        self.wait_persisted_ready().await;
         let _guard = self.file_write_lock.lock().await;
+
+        let snapshot = {
+            let mut sessions = self.sessions.write().await;
+            if !mutate(&mut sessions) {
+                return Ok(None);
+            }
+            sessions.clone()
+        };
+
+        if self.sessions_write_blocked.load(Ordering::SeqCst) {
+            return Err(AppError::DatabaseError(
+                "sessions.json could not be loaded; refusing to overwrite it".to_string(),
+            ));
+        }
+
+        let json = serde_json::to_string_pretty(&snapshot)
+            .map_err(|e| AppError::DatabaseError(format!("Failed to serialize sessions: {}", e)))?;
         self.write_json_atomic(self.sessions_file(), &json)?;
 
-        Ok(())
+        Ok(Some(snapshot))
     }
 
     async fn unlock_achievement(&self, id: &str) -> AppResult<Option<AchievementUnlock>> {
@@ -547,17 +633,12 @@ impl DatabaseService {
     }
 
     async fn remove_session_by_id(&self, session_id: &str) -> AppResult<()> {
-        let sessions_snapshot = {
-            let mut sessions = self.sessions_write().await;
+        self.mutate_sessions(|sessions| {
             let original_len = sessions.len();
             sessions.retain(|session| session.id != session_id);
-            if sessions.len() == original_len {
-                return Ok(());
-            }
-            sessions.clone()
-        };
-
-        self.persist_sessions(&sessions_snapshot).await?;
+            sessions.len() != original_len
+        })
+        .await?;
         Ok(())
     }
 
@@ -572,12 +653,11 @@ impl DatabaseService {
     }
 
     pub async fn replace_sessions(&self, sessions: Vec<Session>) -> AppResult<()> {
-        {
-            let mut stored = self.sessions_write().await;
-            *stored = sessions.clone();
-        }
-
-        self.persist_sessions(&sessions).await?;
+        self.mutate_sessions(move |stored| {
+            *stored = sessions;
+            true
+        })
+        .await?;
 
         Ok(())
     }
@@ -615,6 +695,11 @@ impl DatabaseService {
             .await?;
 
         Ok(())
+    }
+
+    /// Current in-memory settings without normalization or persistence.
+    pub async fn settings_snapshot(&self) -> Settings {
+        self.settings.lock().await.clone()
     }
 
     /// 保存设置但不触发成就更新（用于导入场景）。
@@ -716,8 +801,12 @@ impl DatabaseService {
             (settings.clone(), persist_flag)
         };
 
+        // Only write settings here: `save_settings` also refreshes achievements,
+        // which waits for session history. Startup calls this before history
+        // loading is spawned, so going through it would deadlock the first
+        // launch. Achievements are reconciled once history is ready.
         if needs_persist {
-            self.save_settings(&snapshot).await?;
+            self.persist_settings(&snapshot).await?;
         }
 
         Ok(snapshot)
@@ -731,21 +820,19 @@ impl DatabaseService {
             return Ok(());
         }
 
-        let sessions_snapshot = {
-            let mut sessions = self.sessions_write().await;
-
-            if let Some(existing) = sessions.iter_mut().find(|s| s.id == session.id) {
-                if !(existing.duration > 0 && session.duration == 0) {
-                    *existing = session.clone();
+        let sessions_snapshot = self
+            .mutate_sessions(|sessions| {
+                if let Some(existing) = sessions.iter_mut().find(|s| s.id == session.id) {
+                    if !(existing.duration > 0 && session.duration == 0) {
+                        *existing = session.clone();
+                    }
+                } else {
+                    sessions.push(session.clone());
                 }
-            } else {
-                sessions.push(session.clone());
-            }
-
-            sessions.clone()
-        };
-
-        self.persist_sessions(&sessions_snapshot).await?;
+                true
+            })
+            .await?
+            .unwrap_or_default();
 
         let settings_snapshot = {
             let settings = self.settings.lock().await;
@@ -764,13 +851,11 @@ impl DatabaseService {
 
     /// Clear all session records and persist empty sessions.json
     pub async fn clear_sessions(&self) -> AppResult<()> {
-        let empty: Vec<Session> = Vec::new();
-        {
-            let mut sessions = self.sessions_write().await;
-            *sessions = empty.clone();
-        }
-
-        self.persist_sessions(&empty).await?;
+        self.mutate_sessions(|sessions| {
+            sessions.clear();
+            true
+        })
+        .await?;
 
         Ok(())
     }
@@ -802,50 +887,36 @@ impl DatabaseService {
         };
 
         let overlap_seconds = |session: &Session| {
-            let start = if session.start_time > query.start_date {
-                session.start_time
-            } else {
-                query.start_date
-            };
-            let end = if session.end_time < query.end_date {
-                session.end_time
-            } else {
-                query.end_date
-            };
-            (end - start).num_seconds().max(0)
+            effective_overlap_seconds(session, query.start_date, query.end_date)
         };
 
         // Calculate statistics using only the portion that overlaps the requested range.
         let total_work_seconds: i64 = filtered
             .iter()
-            .filter(|s| matches!(s.session_type, crate::models::SessionType::Work))
+            .filter(|s| matches!(s.session_type, SessionType::Work))
             .map(overlap_seconds)
             .sum();
 
         let total_break_seconds: i64 = filtered
             .iter()
-            .filter(|s| {
-                matches!(s.session_type, crate::models::SessionType::Break) && !s.is_skipped
-            })
+            .filter(|s| matches!(s.session_type, SessionType::Break) && !s.is_skipped)
             .map(overlap_seconds)
             .sum();
 
-        let break_count = filtered
-            .iter()
-            .filter(|s| matches!(s.session_type, crate::models::SessionType::Break))
-            .count();
-
+        // A zero-duration, non-skipped break is the placeholder written when a
+        // break starts (or left behind by a crash). It is neither completed
+        // nor skipped yet, so it stays out of the counts.
         let completed_breaks = filtered
             .iter()
-            .filter(|s| {
-                matches!(s.session_type, crate::models::SessionType::Break) && !s.is_skipped
-            })
+            .filter(|s| Self::is_completed_break(s))
             .count();
 
         let skipped_breaks = filtered
             .iter()
-            .filter(|s| matches!(s.session_type, crate::models::SessionType::Break) && s.is_skipped)
+            .filter(|s| matches!(s.session_type, SessionType::Break) && s.is_skipped)
             .count();
+
+        let break_count = completed_breaks + skipped_breaks;
 
         Ok(AnalyticsData {
             total_work_seconds,
@@ -879,8 +950,57 @@ impl DatabaseService {
 
 #[cfg(test)]
 mod tests {
-    use super::mark_persisted_ready;
+    use super::{effective_overlap_seconds, mark_persisted_ready};
+    use crate::models::{Session, SessionType};
+    use chrono::{Duration, TimeZone, Utc};
     use tokio::sync::watch;
+
+    fn session(start_minute: i64, span_minutes: i64, duration_minutes: i64) -> Session {
+        let base = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+        let start = base + Duration::minutes(start_minute);
+        Session {
+            id: "s".to_string(),
+            session_type: SessionType::Break,
+            start_time: start,
+            end_time: start + Duration::minutes(span_minutes),
+            duration: duration_minutes * 60,
+            planned_duration: duration_minutes * 60,
+            is_skipped: false,
+            extended_seconds: 0,
+            notes: None,
+        }
+    }
+
+    #[test]
+    fn overlap_without_pause_counts_wall_clock_time() {
+        let s = session(0, 20, 20);
+        let base = s.start_time;
+        assert_eq!(
+            effective_overlap_seconds(&s, base + Duration::minutes(10), base + Duration::hours(1)),
+            10 * 60
+        );
+    }
+
+    #[test]
+    fn overlap_excludes_paused_time_proportionally() {
+        // 35 minutes on the clock, 5 of them active.
+        let s = session(0, 35, 5);
+        let base = s.start_time;
+        assert_eq!(
+            effective_overlap_seconds(&s, base, base + Duration::hours(1)),
+            5 * 60
+        );
+    }
+
+    #[test]
+    fn placeholder_session_has_no_overlap() {
+        let s = session(0, 0, 0);
+        let base = s.start_time;
+        assert_eq!(
+            effective_overlap_seconds(&s, base - Duration::hours(1), base + Duration::hours(1)),
+            0
+        );
+    }
 
     #[test]
     fn persisted_ready_is_visible_to_late_subscribers() {

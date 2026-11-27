@@ -36,6 +36,10 @@ struct TimerServiceState {
     phase_end_time: Option<chrono::DateTime<Utc>>,
     current_session_id: Option<String>,
     current_session_start: Option<chrono::DateTime<Utc>>,
+    /// When the current pause began; `None` while running.
+    paused_at: Option<chrono::DateTime<Utc>>,
+    /// Paused time already accumulated in the current session.
+    paused_seconds: i64,
     auto_cycle: bool, // Auto cycle between work and break
     // When set, automatically skip breaks until this time
     suppress_breaks_until: Option<chrono::DateTime<Utc>>,
@@ -54,7 +58,31 @@ pub struct TimerServiceConfig {
     pub segments: Vec<WorkSegment>,
 }
 
+/// Active (non-paused) seconds between `start` and `end`.
+fn active_session_seconds(
+    start: chrono::DateTime<Utc>,
+    end: chrono::DateTime<Utc>,
+    paused_seconds: i64,
+) -> i64 {
+    ((end - start).num_seconds() - paused_seconds.max(0)).max(0)
+}
+
 impl TimerServiceState {
+    fn reset_pause_tracking(&mut self) {
+        self.paused_at = None;
+        self.paused_seconds = 0;
+    }
+
+    /// Total paused seconds of the current session as of `now`, including an
+    /// ongoing pause.
+    fn paused_seconds_at(&self, now: chrono::DateTime<Utc>) -> i64 {
+        let ongoing = self
+            .paused_at
+            .map(|since| (now - since).num_seconds().max(0))
+            .unwrap_or(0);
+        self.paused_seconds + ongoing
+    }
+
     fn has_segments(&self) -> bool {
         self.segmented_enabled && !self.segments.is_empty()
     }
@@ -212,6 +240,8 @@ impl TimerService {
             phase_end_time: None,
             current_session_id: None,
             current_session_start: None,
+            paused_at: None,
+            paused_seconds: 0,
             auto_cycle: true, // Enable auto cycle by default
             suppress_breaks_until: None,
             paused_due_to_display_off: false,
@@ -242,6 +272,7 @@ impl TimerService {
         state.phase_end_time = Some(start_time + ChronoDuration::seconds(work_seconds as i64));
         state.current_session_id = Some(Uuid::new_v4().to_string());
         state.current_session_start = Some(start_time);
+        state.reset_pause_tracking();
         state.paused_due_to_display_off = false;
         state.paused_due_to_system_suspend = false;
         drop(state);
@@ -265,6 +296,7 @@ impl TimerService {
         state.phase_end_time = Some(start_time + ChronoDuration::seconds(break_seconds as i64));
         state.current_session_id = Some(Uuid::new_v4().to_string());
         state.current_session_start = Some(start_time);
+        state.reset_pause_tracking();
         state.paused_due_to_display_off = false;
         state.paused_due_to_system_suspend = false;
         drop(state);
@@ -280,6 +312,7 @@ impl TimerService {
         let mut state = self.state.lock().unwrap();
         if state.state == TimerState::Running {
             state.state = TimerState::Paused;
+            state.paused_at = Some(Utc::now());
             Self::update_remaining_seconds(&mut state);
             state.phase_end_time = None;
             drop(state);
@@ -295,6 +328,8 @@ impl TimerService {
         if state.state == TimerState::Paused {
             state.state = TimerState::Running;
             let start = Utc::now();
+            state.paused_seconds = state.paused_seconds_at(start);
+            state.paused_at = None;
             if state.remaining_seconds > 0 {
                 state.phase_end_time =
                     Some(start + ChronoDuration::seconds(state.remaining_seconds as i64));
@@ -387,6 +422,7 @@ impl TimerService {
         state.phase_end_time = None;
         state.current_session_id = None;
         state.current_session_start = None;
+        state.reset_pause_tracking();
         state.paused_due_to_display_off = false;
         state.paused_due_to_system_suspend = false;
         drop(state);
@@ -579,6 +615,17 @@ impl TimerService {
         }
     }
 
+    /// Finish the in-flight work session as completed so a manual phase change
+    /// (e.g. "break now") does not leave its zero-duration placeholder behind.
+    /// Returns `None` when no work session is running.
+    pub fn finish_current_work_session(&self) -> Option<Session> {
+        let state = self.state.lock().unwrap();
+        if state.phase != TimerPhase::Work || state.current_session_id.is_none() {
+            return None;
+        }
+        Some(self.create_session_record(&state, false, None))
+    }
+
     /// Build a current in-flight session snapshot for graceful shutdown.
     pub fn current_session_snapshot(&self) -> Option<Session> {
         let state = self.state.lock().unwrap();
@@ -685,7 +732,8 @@ impl TimerService {
     ) -> Session {
         let end_time = Utc::now();
         let start_time = state.current_session_start.unwrap_or(end_time);
-        let actual_duration = (end_time - start_time).num_seconds();
+        let actual_duration =
+            active_session_seconds(start_time, end_time, state.paused_seconds_at(end_time));
 
         Session {
             id: state
@@ -879,5 +927,29 @@ impl TimerService {
         }
 
         Some(candidate)
+    }
+}
+
+#[cfg(test)]
+mod pause_tests {
+    use super::active_session_seconds;
+    use chrono::{Duration, TimeZone, Utc};
+
+    #[test]
+    fn paused_time_is_excluded_from_session_duration() {
+        let start = Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap();
+        // 5 minutes of break plus a 30 minute pause.
+        let end = start + Duration::minutes(35);
+        assert_eq!(active_session_seconds(start, end, 30 * 60), 5 * 60);
+    }
+
+    #[test]
+    fn active_seconds_never_go_negative() {
+        let start = Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap();
+        assert_eq!(active_session_seconds(start, start, 60), 0);
+        assert_eq!(
+            active_session_seconds(start, start + Duration::seconds(90), -5),
+            90
+        );
     }
 }
