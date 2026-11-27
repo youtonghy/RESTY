@@ -373,43 +373,48 @@ mod linux_impl {
         .await?;
         let mut sleep_stream = login_proxy.receive_signal("PrepareForSleep").await?;
 
-        let screensaver_proxy = Proxy::new(
+        // logind lives on the system bus, but org.freedesktop.ScreenSaver is a
+        // per-user service on the session bus.
+        match screensaver_stream().await {
+            Ok(mut screen_stream) => loop {
+                tokio::select! {
+                    maybe_msg = sleep_stream.next() => {
+                        match maybe_msg {
+                            Some(msg) => handle_sleep_signal(&timer, msg)?,
+                            None => return Ok(()),
+                        }
+                    }
+                    maybe_msg = screen_stream.next() => {
+                        match maybe_msg {
+                            Some(msg) => handle_screen_signal(&timer, msg)?,
+                            // Screensaver went away; keep watching sleep only.
+                            None => break,
+                        }
+                    }
+                }
+            },
+            Err(err) => {
+                eprintln!("ScreenSaver DBus unavailable: {}", err);
+            }
+        }
+
+        while let Some(msg) = sleep_stream.next().await {
+            handle_sleep_signal(&timer, msg)?;
+        }
+
+        Ok(())
+    }
+
+    async fn screensaver_stream() -> zbus::Result<zbus::proxy::SignalStream<'static>> {
+        let connection = Connection::session().await?;
+        let proxy = Proxy::new(
             &connection,
             "org.freedesktop.ScreenSaver",
             "/org/freedesktop/ScreenSaver",
             "org.freedesktop.ScreenSaver",
         )
-        .await;
-
-        match screensaver_proxy {
-            Ok(proxy) => {
-                let mut screen_stream = proxy.receive_signal("ActiveChanged").await?;
-                loop {
-                    tokio::select! {
-                        maybe_msg = sleep_stream.next() => {
-                            if let Some(msg) = maybe_msg {
-                                handle_sleep_signal(&timer, msg)?;
-                            } else {
-                                break;
-                            }
-                        }
-                        maybe_msg = screen_stream.next() => {
-                            if let Some(msg) = maybe_msg {
-                                handle_screen_signal(&timer, msg)?;
-                            }
-                        }
-                    }
-                }
-            }
-            Err(err) => {
-                eprintln!("ScreenSaver DBus unavailable: {}", err);
-                while let Some(msg) = sleep_stream.next().await {
-                    handle_sleep_signal(&timer, msg)?;
-                }
-            }
-        }
-
-        Ok(())
+        .await?;
+        proxy.receive_signal("ActiveChanged").await
     }
 
     fn handle_sleep_signal(timer: &Arc<TimerService>, msg: zbus::Message) -> zbus::Result<()> {

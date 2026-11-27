@@ -10,12 +10,19 @@ test('parseReleaseVersion accepts tags with or without v prefix', () => {
   assert.deepEqual(parseReleaseVersion('v1.2.3'), {
     appVersion: '1.2.3',
     releaseTag: 'v1.2.3',
+    isPrerelease: false,
   });
 
   assert.deepEqual(parseReleaseVersion('1.2.3-beta.1'), {
     appVersion: '1.2.3-beta.1',
     releaseTag: 'v1.2.3-beta.1',
+    isPrerelease: true,
   });
+});
+
+test('parseReleaseVersion treats build metadata alone as a stable release', () => {
+  assert.equal(parseReleaseVersion('1.2.3+build.5').isPrerelease, false);
+  assert.equal(parseReleaseVersion('v2.0.0-rc.1+build.5').isPrerelease, true);
 });
 
 test('parseReleaseVersion rejects missing and invalid tags', () => {

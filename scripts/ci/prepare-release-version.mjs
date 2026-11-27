@@ -14,7 +14,8 @@ export function parseReleaseVersion(input) {
     throw new Error('Missing VERSION_TAG input.');
   }
 
-  if (!trimmedInput.match(semverPattern)) {
+  const match = trimmedInput.match(semverPattern);
+  if (!match) {
     throw new Error(`Invalid version tag "${trimmedInput}". Expected semver like v1.2.3 or 1.2.3.`);
   }
 
@@ -23,6 +24,9 @@ export function parseReleaseVersion(input) {
   return {
     appVersion,
     releaseTag: `v${appVersion}`,
+    // A semver prerelease suffix (e.g. -beta.1) must publish as a GitHub
+    // prerelease so `releases/latest` keeps serving the last stable build.
+    isPrerelease: match[4] !== undefined,
   };
 }
 
@@ -60,19 +64,22 @@ export async function updateReleaseMetadata(appVersion, rootDirectory = projectR
 }
 
 export async function prepareReleaseVersion(input) {
-  const { appVersion, releaseTag } = parseReleaseVersion(input);
+  const { appVersion, releaseTag, isPrerelease } = parseReleaseVersion(input);
 
   await updateReleaseMetadata(appVersion);
 
   return {
     appVersion,
     releaseTag,
+    isPrerelease,
   };
 }
 
 if (import.meta.main) {
   try {
-    const { appVersion, releaseTag } = await prepareReleaseVersion(process.env.VERSION_TAG);
+    const { appVersion, releaseTag, isPrerelease } = await prepareReleaseVersion(
+      process.env.VERSION_TAG,
+    );
     const githubOutput = process.env.GITHUB_OUTPUT;
 
     if (githubOutput) {
@@ -81,6 +88,7 @@ if (import.meta.main) {
         [
           `app_version=${appVersion}`,
           `release_tag=${releaseTag}`,
+          `is_prerelease=${isPrerelease}`,
           '',
         ].join('\n'),
         'utf8',
@@ -88,6 +96,7 @@ if (import.meta.main) {
     } else {
       console.log(`app_version=${appVersion}`);
       console.log(`release_tag=${releaseTag}`);
+      console.log(`is_prerelease=${isPrerelease}`);
     }
   } catch (error) {
     console.error(error.message);

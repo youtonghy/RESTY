@@ -143,7 +143,10 @@ pub async fn save_settings(
 
 /// List audio files in the configured rest music directory.
 #[tauri::command]
-pub async fn get_rest_music_files(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+pub async fn get_rest_music_files(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
     let directory = {
         let settings = state
             .database_service
@@ -157,6 +160,13 @@ pub async fn get_rest_music_files(state: State<'_, AppState>) -> Result<Vec<Stri
     if !path.exists() {
         return Ok(vec![]);
     }
+
+    // The WebView plays these files through `convertFileSrc` (asset protocol).
+    // The static scope is empty, so grant only the configured folder, and only
+    // its direct children, matching the non-recursive scan below.
+    app.asset_protocol_scope()
+        .allow_directory(&path, false)
+        .map_err(|e| e.to_string())?;
 
     let mut files: Vec<String> = Vec::new();
     match std::fs::read_dir(&path) {

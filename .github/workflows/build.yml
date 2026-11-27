@@ -88,7 +88,7 @@ jobs:
           releaseName: ${{ steps.prepare-version.outputs.release_tag }}
           releaseBody: ${{ steps.release-notes.outputs.notes }}
           releaseDraft: false
-          prerelease: false
+          prerelease: ${{ steps.prepare-version.outputs.is_prerelease == 'true' }}
           releaseCommitish: ${{ github.sha }}
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
