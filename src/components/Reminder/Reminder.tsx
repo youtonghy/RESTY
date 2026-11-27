@@ -59,14 +59,17 @@ export function Reminder({ isFullscreen = true, mode = 'break' }: ReminderProps)
 
   const [displaySeconds, setDisplaySeconds] = useState<number>(() => computeBaseSeconds());
 
-  // Keep local seconds ticking smoothly
+  const isPaused = timerState === 'paused';
+
+  // Keep local seconds ticking smoothly; a paused timer stays frozen.
   useEffect(() => {
     setDisplaySeconds(computeBaseSeconds());
+    if (isPaused) return;
     const id = setInterval(() => {
       setDisplaySeconds((s) => (s > 0 ? s - 1 : 0));
     }, 1000);
     return () => clearInterval(id);
-  }, [computeBaseSeconds]);
+  }, [computeBaseSeconds, isPaused]);
 
   const mm = Math.floor(displaySeconds / 60);
   const ss = displaySeconds % 60;

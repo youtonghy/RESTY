@@ -4,6 +4,13 @@ import { useAppStore } from '../store';
 import * as api from '../utils/api';
 import type { AnalyticsQuery, Session } from '../types';
 import { augmentSessionsWithMoreRest } from '../utils/analytics';
+import {
+  effectiveOverlapSeconds,
+  isCompletedBreak,
+  isSettledBreak,
+  localDayKeysForSession,
+  toLocalDateKey,
+} from '../utils/sessionStats';
 import { debugError, debugLog, debugWarn } from '../utils/debug';
 import { XIcon } from '../components/Common/Icons';
 import { Badge } from '../components/reui/badge';
@@ -52,19 +59,14 @@ const PAGE_SIZE = 15;
 const WINDOW_DAYS = 15;
 const MAX_WINDOWS_PER_BATCH = 8;
 
-const getSessionSeconds = (session: Session) => {
-  if (Number.isFinite(session.duration) && session.duration > 0) {
-    return session.duration;
-  }
-  const diff = (new Date(session.endTime).getTime() - new Date(session.startTime).getTime()) / 1000;
-  return Math.max(0, diff);
-};
-
 const getBreakResetThreshold = (session: Session) =>
   Math.max(MIN_EFFECTIVE_BREAK_SEC, session.plannedDuration * 0.5);
 
 // 计算最长连续专注时长
-const calculateMaxContinuousWork = (sessions: Session[]) => {
+const calculateMaxContinuousWork = (
+  sessions: Session[],
+  getSeconds: (session: Session) => number
+) => {
   const ordered = [...sessions].sort(
     (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
   );
@@ -74,7 +76,7 @@ const calculateMaxContinuousWork = (sessions: Session[]) => {
   let previousEnd: number | null = null;
 
   ordered.forEach(session => {
-    const duration = getSessionSeconds(session);
+    const duration = getSeconds(session);
     const startMs = new Date(session.startTime).getTime();
     const endMs = new Date(session.endTime).getTime();
 
@@ -136,11 +138,6 @@ const calculateDailyScoreDetails = (stats: DailyStats): ScoreDetails => {
   };
 };
 
-const pad2 = (value: number) => String(value).padStart(2, '0');
-
-const toLocalDateKey = (date: Date) =>
-  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-
 const toLocalMiddayISOString = (date: Date) => {
   const d = new Date(date);
   d.setHours(12, 0, 0, 0);
@@ -173,41 +170,53 @@ const getReportLevel = (score: number): ReportLevel => {
   return 'poor';
 };
 
+// A session crossing midnight is listed under every day it overlaps; each day
+// only counts the part of it that falls inside that day.
 const groupSessionsByLocalDay = (sessions: Session[]) => {
   const map = new Map<string, Session[]>();
   sessions.forEach((session) => {
-    const key = toLocalDateKey(new Date(session.startTime));
-    const bucket = map.get(key);
-    if (bucket) {
-      bucket.push(session);
-    } else {
-      map.set(key, [session]);
-    }
+    localDayKeysForSession(session).forEach((key) => {
+      const bucket = map.get(key);
+      if (bucket) {
+        bucket.push(session);
+      } else {
+        map.set(key, [session]);
+      }
+    });
   });
   return map;
 };
 
 const buildDailyReport = (day: Date, daySessions: Session[]): ReportCardData | null => {
+  const dayStartMs = startOfLocalDay(day).getTime();
+  const dayEndMs = endOfLocalDay(day).getTime() + 1;
+  const dayKey = toLocalDateKey(day);
+  const secondsInDay = (session: Session) =>
+    effectiveOverlapSeconds(session, dayStartMs, dayEndMs);
+
   let workSec = 0;
   let restSec = 0;
   let totalBreaks = 0;
   let completedBreaks = 0;
 
   daySessions.forEach((s) => {
-    const dur = getSessionSeconds(s);
+    const dur = secondsInDay(s);
     if (s.type === 'work') {
       workSec += dur;
       return;
     }
     if (s.type !== 'break') return;
-    totalBreaks += 1;
     restSec += dur;
-    if (!s.isSkipped) {
+    // Break counts belong to the day the break started; placeholders for a
+    // break still in progress are not counted yet.
+    if (toLocalDateKey(new Date(s.startTime)) !== dayKey || !isSettledBreak(s)) return;
+    totalBreaks += 1;
+    if (isCompletedBreak(s)) {
       completedBreaks += 1;
     }
   });
 
-  const maxContinuousWork = calculateMaxContinuousWork(daySessions);
+  const maxContinuousWork = calculateMaxContinuousWork(daySessions, secondsInDay);
 
   // If very little activity, skip
   if (workSec < 60 && totalBreaks === 0) {
@@ -247,7 +256,9 @@ export function DailyReport() {
   const [hasMore, setHasMore] = useState(true);
   const [activeReport, setActiveReport] = useState<ReportCardData | null>(null);
 
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  // Callback ref: the sentinel mounts only after the initial load, so the
+  // observer effect must re-run when the node appears.
+  const [sentinelNode, setSentinelNode] = useState<HTMLDivElement | null>(null);
   const cursorEndRef = useRef<Date>(endOfLocalDay(new Date()));
   const earliestStartMsRef = useRef<number | null>(null);
   const requestSeqRef = useRef(0);
@@ -531,8 +542,8 @@ export function DailyReport() {
   }, [fetchNextPage]);
 
   useEffect(() => {
-    if (!hasMore) return;
-    const node = sentinelRef.current;
+    if (!hasMore || loadingMore) return;
+    const node = sentinelNode;
     if (!node) return;
 
     const observer = new IntersectionObserver(
@@ -550,7 +561,9 @@ export function DailyReport() {
     return () => {
       observer.disconnect();
     };
-  }, [hasMore, loadMore]);
+    // Re-observing after each page fires again if the sentinel is still in
+    // view, so short pages keep loading until the viewport is filled.
+  }, [hasMore, loadMore, loadingMore, sentinelNode]);
 
   // 加载中状态
   if (loading) {
@@ -631,7 +644,7 @@ export function DailyReport() {
 
             {hasMore && (
               <div
-                ref={sentinelRef}
+                ref={setSentinelNode}
                 aria-hidden="true"
                 style={{ height: 1, width: '100%' }}
               />

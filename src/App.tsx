@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
 import {
   HashRouter,
   Routes,
@@ -11,14 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { ThemeProvider } from './components/Common/ThemeProvider';
-import { Reminder } from './components/Reminder/Reminder';
-import { TrayMenu } from './components/TrayMenu/TrayMenu';
 import { Layout } from './components/Common/Layout';
 import { Dashboard } from './pages/Dashboard';
-import { Settings } from './pages/Settings';
-import { Analytics } from './pages/Analytics';
-import { DailyReport } from './pages/DailyReport';
-import { Achievements } from './pages/Achievements';
 import { getAchievementDefinitionById } from './features/achievements/definitions';
 import {
   clearRestStartsSoonNotification,
@@ -32,6 +26,36 @@ import { changeLanguage, normalizeLanguage } from './i18n';
 import { isNewerVersion } from './utils/version';
 import { debugLog } from './utils/debug';
 import './i18n';
+
+// Secondary pages and the auxiliary windows load on demand so the main
+// window's startup bundle only carries the dashboard.
+const Reminder = lazy(() =>
+  import('./components/Reminder/Reminder').then((m) => ({ default: m.Reminder }))
+);
+const TrayMenu = lazy(() =>
+  import('./components/TrayMenu/TrayMenu').then((m) => ({ default: m.TrayMenu }))
+);
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const Analytics = lazy(() =>
+  import('./pages/Analytics').then((m) => ({ default: m.Analytics }))
+);
+const DailyReport = lazy(() =>
+  import('./pages/DailyReport').then((m) => ({ default: m.DailyReport }))
+);
+const Achievements = lazy(() =>
+  import('./pages/Achievements').then((m) => ({ default: m.Achievements }))
+);
+
+function PageFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="page">
+      <div className="container">
+        <div className="loading">{t('common.loading')}</div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Helper to cleanup event unsubscribers safely
@@ -321,7 +345,9 @@ function App() {
 
       // Ensure main window is visible after frontend initialization (skip for reminder window)
       // This is a fallback in case backend setup didn't show the window
-      if (!isSpecialWindow && !loaded.silentAutostart) {
+      // Menu-bar-only mode (macOS) starts hidden like silent autostart; the
+      // backend already normalizes the flag to false on other platforms.
+      if (!isSpecialWindow && !loaded.silentAutostart && !loaded.macosMenuBarOnly) {
         api.showMainWindow().catch((error) => {
           console.error('Failed to show main window:', error);
         });
@@ -602,18 +628,23 @@ function App() {
   return (
     <ThemeProvider>
       {isTrayMenuWindow ? (
-        <TrayMenu />
+        <Suspense fallback={null}>
+          <TrayMenu />
+        </Suspense>
       ) : isReminderWindow ? (
-        <Reminder
-          isFullscreen={!isPreBreakReminderWindow && settings.reminderMode === 'fullscreen'}
-          mode={isPreBreakReminderWindow ? 'preBreak' : 'break'}
-        />
+        <Suspense fallback={null}>
+          <Reminder
+            isFullscreen={!isPreBreakReminderWindow && settings.reminderMode === 'fullscreen'}
+            mode={isPreBreakReminderWindow ? 'preBreak' : 'break'}
+          />
+        </Suspense>
       ) : (
         <HashRouter>
           {/* Bridge: listen to backend events and navigate */}
           <RouteDebugLogger />
           <RouteEventBridge />
           <Layout>
+            <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               {!analyticsDisabled && (
@@ -626,6 +657,7 @@ function App() {
               )}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
           </Layout>
         </HashRouter>
       )}

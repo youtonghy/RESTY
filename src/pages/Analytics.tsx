@@ -7,6 +7,16 @@ import { debugError, debugLog, debugWarn } from '../utils/debug';
 import type { AnalyticsData, AnalyticsQuery, Session } from '../types';
 import { augmentSessionsWithMoreRest } from '../utils/analytics';
 import { getAnalyticsDuration } from '../utils/analyticsDuration';
+import {
+  effectiveOverlapSeconds,
+  isCompletedBreak,
+  isPendingSession,
+  isSettledBreak,
+} from '../utils/sessionStats';
+import { useLocalDayKey } from '../hooks/useLocalDayKey';
+
+/** Coalesces the two `session-upserted` events of one phase change. */
+const SESSION_REFRESH_DEBOUNCE_MS = 400;
 
 type TimeRange = 'today' | 'week' | 'month' | 'year' | 'custom';
 
@@ -451,7 +461,12 @@ export function Analytics() {
     };
   }, [timelineNode]);
 
-  const presetBounds = useMemo<TimelineBounds>(() => getPresetBounds(range), [range]);
+  // Preset ranges are relative to "today"; recompute them when the day rolls over.
+  const dayKey = useLocalDayKey();
+  const presetBounds = useMemo<TimelineBounds>(
+    () => getPresetBounds(range),
+    [range, dayKey]
+  );
   const customAppliedBounds = useMemo(
     () => getCustomBounds(customAppliedStart, customAppliedEnd),
     [customAppliedStart, customAppliedEnd]
@@ -481,6 +496,8 @@ export function Analytics() {
     return { isValid: true, isReady: true, isOrderInvalid: false };
   }, [customDraftStart, customDraftEnd]);
 
+  // `force` is a background refresh of the current range: it keeps the page
+  // rendered instead of swapping in the loading screen.
   const loadAnalytics = useCallback(async (force = false) => {
     if (!isMountedRef.current) return;
     const requestKey = `${analyticsQuery.startDate}|${analyticsQuery.endDate}`;
@@ -490,7 +507,7 @@ export function Analytics() {
     }
     analyticsRequestKeyRef.current = requestKey;
     const requestSeq = ++analyticsRequestSeqRef.current;
-    setLoading(true);
+    if (!force) setLoading(true);
     setLoadError(null);
     debugLog('analytics', 'load analytics start', {
       seq: requestSeq,
@@ -513,6 +530,9 @@ export function Analytics() {
     } catch (error) {
       if (requestSeq !== analyticsRequestSeqRef.current) return;
       analyticsRequestKeyRef.current = null;
+      // A failed load for a new range must not leave the previous range's
+      // numbers under the new range label.
+      if (!force) setData(null);
       debugError('analytics', 'load analytics failed', error);
       console.error('Failed to load analytics:', error);
       setLoadError(isZh ? '统计加载失败，请稍后重试。' : 'Failed to load analytics. Please try again.');
@@ -580,7 +600,7 @@ export function Analytics() {
       const dailyStats = new Map<string, { completed: number; skipped: number }>();
 
       sessions.forEach(session => {
-        if (session.type !== 'break') return;
+        if (session.type !== 'break' || isPendingSession(session)) return;
         const date = formatLocalDateKey(new Date(session.startTime));
         const stats = dailyStats.get(date) || { completed: 0, skipped: 0 };
 
@@ -625,7 +645,8 @@ export function Analytics() {
         setHeatmapLoading(false);
       }
     }
-  }, [moreRestEnabled]);
+    // dayKey: the six-month window ends today and must roll over at midnight.
+  }, [moreRestEnabled, dayKey]);
 
   useEffect(() => {
     void loadAnalytics();
@@ -642,13 +663,18 @@ export function Analytics() {
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
+    let refreshTimer: number | undefined;
 
     const subscribe = async () => {
       try {
         unlisten = await api.onSessionUpserted(() => {
           if (!active) return;
-          void loadAnalytics(true);
-          void loadHeatmapData(true);
+          window.clearTimeout(refreshTimer);
+          refreshTimer = window.setTimeout(() => {
+            if (!active) return;
+            void loadAnalytics(true);
+            void loadHeatmapData(true);
+          }, SESSION_REFRESH_DEBOUNCE_MS);
         });
       } catch (error) {
         console.error('Failed to subscribe to session updates:', error);
@@ -659,6 +685,7 @@ export function Analytics() {
 
     return () => {
       active = false;
+      window.clearTimeout(refreshTimer);
       if (unlisten) unlisten();
     };
   }, [loadAnalytics, loadHeatmapData]);
@@ -687,11 +714,13 @@ export function Analytics() {
         totalWorkSeconds += duration;
       } else if (session.type === 'break') {
         totalBreakSeconds += duration;
+        // Placeholder of a break still in progress: not completed yet.
+        if (!isSettledBreak(session)) continue;
         breakCount += 1;
-        if (session.isSkipped) {
-          skippedBreaks += 1;
-        } else {
+        if (isCompletedBreak(session)) {
           completedBreaks += 1;
+        } else {
+          skippedBreaks += 1;
         }
       }
     }
@@ -789,11 +818,8 @@ export function Analytics() {
     let work = 0;
     let rest = 0;
     for (const s of sessionsWithMoreRest) {
-      const s0 = new Date(s.startTime).getTime();
-      const s1 = new Date(s.endTime).getTime();
-      const overlap = Math.max(0, Math.min(s1, R1) - Math.max(s0, R0));
-      if (overlap <= 0) continue;
-      const seconds = Math.floor(overlap / 1000);
+      const seconds = effectiveOverlapSeconds(s, R0, R1);
+      if (seconds <= 0) continue;
       if (s.type === 'work') work += seconds;
       else if (s.type === 'break' && !s.isSkipped) rest += seconds;
     }

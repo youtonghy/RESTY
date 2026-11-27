@@ -1695,13 +1695,27 @@ export function Dashboard({
   const setTimerInfo = useAppStore((state) => state.setTimerInfo);
   const flowModeEnabled = useAppStore((state) => state.settings.flowModeEnabled);
   const [now, setNow] = useState(() => new Date());
-  const hasLiveSecondTick = timerState === "running" || Boolean(nextBreakTime);
+  const isTimerPaused = timerState === "paused";
+  const hasLiveSecondTick =
+    timerState === "running" || (!isTimerPaused && Boolean(nextBreakTime));
+  // While paused the backend reports nextBreakTime as "fetch time + remaining";
+  // measuring from the fetch time keeps the countdown frozen.
+  const nextBreakReceivedAt = useMemo(() => Date.now(), [nextBreakTime]);
   const cardTabIndex = isReadOnly ? -1 : 0;
 
-  const [cardInstances, setCardInstances] = useState<CardInstance[]>(
-    () =>
-      loadPersistedCards() ?? migrateLegacyLayout() ?? createInitialInstances(),
-  );
+  // The fullscreen break panel renders its countdown, skip and extend actions
+  // through the `next` card, so it must exist there even if the user removed
+  // it from their dashboard. The panel is read-only and never persists this.
+  const requiresNextCard = isReadOnly && nextCardAction != null;
+  const [cardInstances, setCardInstances] = useState<CardInstance[]>(() => {
+    const loaded =
+      loadPersistedCards() ?? migrateLegacyLayout() ?? createInitialInstances();
+    if (!requiresNextCard || loaded.some((card) => card.type === "next")) {
+      return loaded;
+    }
+    const nextCard = createCardInstance("next", loaded);
+    return resolveInstances([...loaded, nextCard], nextCard.instanceId, nextCard.layout);
+  });
   const [metrics, setMetrics] = useState<GridMetrics>(() => ({
     trackWidth: FALLBACK_TRACK_SIZE,
     trackHeight: FALLBACK_TRACK_SIZE,
@@ -1725,8 +1739,10 @@ export function Dashboard({
   }, []);
 
   useEffect(() => {
+    // Read-only views (the break panel) must not rewrite the user's layout.
+    if (isReadOnly) return;
     persistCards(cardInstances);
-  }, [cardInstances]);
+  }, [cardInstances, isReadOnly]);
 
   useEffect(() => {
     api
@@ -1945,8 +1961,12 @@ export function Dashboard({
   );
 
   // Next break display: show countdown instead of absolute time
+  const countdownReferenceMs =
+    isTimerPaused && nextBreakSlot?.source === "timer"
+      ? nextBreakReceivedAt
+      : now.getTime();
   const nextPrimary = nextBreakSlot
-    ? formatCountdown(nextBreakSlot.start.getTime() - now.getTime())
+    ? formatCountdown(nextBreakSlot.start.getTime() - countdownReferenceMs)
     : "—";
   const slotTypeLabel = nextBreakSlot
     ? t("dashboard.next.break", {
