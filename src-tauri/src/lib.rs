@@ -9,7 +9,9 @@ use crate::models::{FloatingPosition, Theme as SettingsTheme};
 use commands::AppState;
 use dark_light::Mode as SystemTheme;
 use services::{updater, DatabaseService, TimerService, TimerServiceConfig};
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 use std::time::Duration;
 use tauri::image::Image;
 use tauri::tray::{TrayIcon, TrayIconBuilder};
@@ -34,6 +36,106 @@ const PRE_BREAK_WINDOW_HEIGHT: f64 = 420.0;
 const PRE_BREAK_WINDOW_MIN_WIDTH: f64 = 560.0;
 const PRE_BREAK_WINDOW_MIN_HEIGHT: f64 = 360.0;
 const PRE_BREAK_WINDOW_AUTO_CLOSE_SECS: u64 = 10;
+const REMINDER_UNLISTEN_GRACE_MS: u64 = 120;
+const REMINDER_BLANK_PAGE_GRACE_MS: u64 = 60;
+
+static CLOSING_REMINDER_LABELS: OnceLock<StdMutex<HashSet<String>>> = OnceLock::new();
+static PRE_BREAK_AUTO_CLOSE_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn closing_reminder_labels() -> &'static StdMutex<HashSet<String>> {
+    CLOSING_REMINDER_LABELS.get_or_init(|| StdMutex::new(HashSet::new()))
+}
+
+fn mark_reminder_closing(label: &str) {
+    if let Ok(mut set) = closing_reminder_labels().lock() {
+        set.insert(label.to_string());
+    }
+}
+
+fn take_reminder_closing(label: &str) -> bool {
+    closing_reminder_labels()
+        .lock()
+        .map(|mut set| set.remove(label))
+        .unwrap_or(false)
+}
+
+fn is_reminder_closing(label: &str) -> bool {
+    closing_reminder_labels()
+        .lock()
+        .map(|set| set.contains(label))
+        .unwrap_or(false)
+}
+
+/// Gracefully close reminder windows without leaking Tauri `js_event_listeners`
+/// or retaining macOS `WKWebView` / simple-fullscreen state.
+pub(crate) fn close_reminder_windows_gracefully(
+    app: &tauri::AppHandle,
+    include_break_windows: bool,
+) {
+    let targets: Vec<(String, WebviewWindow)> = app
+        .webview_windows()
+        .into_iter()
+        .filter(|(label, _)| {
+            label == PRE_BREAK_REMINDER_LABEL
+                || (include_break_windows && is_break_reminder_label(label))
+        })
+        .collect();
+
+    if targets.is_empty() {
+        return;
+    }
+
+    let mut labels_to_destroy = Vec::with_capacity(targets.len());
+    for (label, window) in targets {
+        if is_reminder_closing(&label) {
+            continue;
+        }
+        mark_reminder_closing(&label);
+        labels_to_destroy.push(label.clone());
+
+        // Let the frontend run `unlisten()` and tear down timers/channels before
+        // the native window is destroyed.
+        let _ = app.emit_to(&label, "reminder-prepare-close", ());
+
+        #[cfg(target_os = "macos")]
+        {
+            let _ = window.as_ref().window().set_simple_fullscreen(false);
+            let _ = window.set_visible_on_all_workspaces(false);
+        }
+
+        // Hide immediately so the UI disappears with zero perceived delay.
+        let _ = window.hide();
+    }
+
+    if labels_to_destroy.is_empty() {
+        return;
+    }
+
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(REMINDER_UNLISTEN_GRACE_MS)).await;
+
+        for label in &labels_to_destroy {
+            if !is_reminder_closing(label) {
+                continue;
+            }
+            if let Some(window) = app_handle.get_webview_window(label) {
+                let _ = window.eval("window.location.replace('about:blank')");
+            }
+        }
+
+        tokio::time::sleep(Duration::from_millis(REMINDER_BLANK_PAGE_GRACE_MS)).await;
+
+        for label in labels_to_destroy {
+            if !take_reminder_closing(&label) {
+                continue;
+            }
+            if let Some(window) = app_handle.get_webview_window(&label) {
+                let _ = window.destroy();
+            }
+        }
+    });
+}
 
 fn is_break_reminder_label(label: &str) -> bool {
     label.starts_with(BREAK_REMINDER_LABEL_PREFIX)
@@ -144,11 +246,15 @@ fn restore_pre_break_reminder_window_presentation(
 }
 
 fn schedule_pre_break_window_auto_close(app: &tauri::AppHandle) {
+    let generation = PRE_BREAK_AUTO_CLOSE_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(PRE_BREAK_WINDOW_AUTO_CLOSE_SECS)).await;
-        if let Some(window) = app.get_webview_window(PRE_BREAK_REMINDER_LABEL) {
-            let _ = window.close();
+        if PRE_BREAK_AUTO_CLOSE_GENERATION.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        if app.get_webview_window(PRE_BREAK_REMINDER_LABEL).is_some() {
+            close_reminder_windows_gracefully(&app, false);
         }
     });
 }
@@ -372,6 +478,7 @@ pub(crate) async fn handle_tray_action(
                 let _ = win.show();
                 let _ = win.set_focus();
                 let _ = win.unminimize();
+                state.timer_service.emit_timer_update_to("main");
             }
             let _ = app.emit("open-settings", ());
         }
@@ -707,6 +814,7 @@ pub fn run() {
                                     let _ = win.show();
                                     let _ = win.unminimize();
                                     let _ = win.set_focus();
+                                    state.timer_service.emit_timer_update_to("main");
                                 }
                             });
                         }
@@ -753,6 +861,8 @@ pub fn run() {
                                         let _ = win.show();
                                         let _ = win.unminimize();
                                         let _ = win.set_focus();
+                                        let state = app.state::<AppState>();
+                                        state.timer_service.emit_timer_update_to("main");
                                     }
                                 }
                                 tauri::tray::MouseButton::Right => {
@@ -906,21 +1016,19 @@ pub fn show_break_reminder_window(
     is_fullscreen: bool,
     floating_position: FloatingPosition,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let _ = app
-        .get_webview_window(PRE_BREAK_REMINDER_LABEL)
-        .map(|w| w.close());
+    close_reminder_windows_gracefully(app, false);
 
-    let existing: Vec<_> = app
-        .webview_windows()
-        .iter()
-        .filter_map(|(label, w)| {
-            if is_break_reminder_label(label) {
-                Some(w.clone())
-            } else {
-                None
-            }
-        })
-        .collect();
+    let mut existing = Vec::new();
+    for (label, w) in app.webview_windows() {
+        if !is_break_reminder_label(&label) {
+            continue;
+        }
+        if take_reminder_closing(&label) {
+            let _ = w.destroy();
+        } else {
+            existing.push(w);
+        }
+    }
     if !existing.is_empty() {
         for w in existing {
             restore_reminder_window_presentation(&w, is_fullscreen, floating_position.clone())?;
@@ -998,9 +1106,13 @@ pub fn show_pre_break_reminder_window(
     app: &tauri::AppHandle,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(window) = app.get_webview_window(PRE_BREAK_REMINDER_LABEL) {
-        restore_pre_break_reminder_window_presentation(&window)?;
-        schedule_pre_break_window_auto_close(app);
-        return Ok(());
+        if take_reminder_closing(PRE_BREAK_REMINDER_LABEL) {
+            let _ = window.destroy();
+        } else {
+            restore_pre_break_reminder_window_presentation(&window)?;
+            schedule_pre_break_window_auto_close(app);
+            return Ok(());
+        }
     }
 
     let window = WebviewWindowBuilder::new(

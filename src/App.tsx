@@ -122,6 +122,7 @@ function App() {
   const restMusicRequestRef = useRef(0);
   const notifiedAchievementKeysRef = useRef<Set<string>>(new Set());
   const preBreakNotifiedTargetRef = useRef<string | null>(null);
+  const preBreakScheduledTargetRef = useRef<string | null>(null);
   const preBreakNotificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stopRestMusic = useCallback(() => {
@@ -206,6 +207,7 @@ function App() {
       clearTimeout(preBreakNotificationTimerRef.current);
       preBreakNotificationTimerRef.current = null;
     }
+    preBreakScheduledTargetRef.current = null;
   }, []);
 
   const sendPreBreakNotification = useCallback(
@@ -248,15 +250,17 @@ function App() {
 
   const schedulePreBreakNotification = useCallback(
     (nextBreakTime: string | null | undefined, remainingSeconds?: number) => {
-      clearPreBreakNotificationTimer();
-
       const preBreakEnabled = useAppStore.getState().settings.restStartSoonNotificationEnabled;
       if (isSpecialWindow || !preBreakEnabled || !nextBreakTime) {
+        clearPreBreakNotificationTimer();
         return;
       }
 
       const millisUntilBreak = Date.parse(nextBreakTime) - Date.now();
-      if (Number.isNaN(millisUntilBreak)) return;
+      if (Number.isNaN(millisUntilBreak)) {
+        clearPreBreakNotificationTimer();
+        return;
+      }
 
       if (
         preBreakNotifiedTargetRef.current &&
@@ -266,7 +270,10 @@ function App() {
         void clearRestStartsSoonNotification();
       }
 
-      if (preBreakNotifiedTargetRef.current === nextBreakTime) return;
+      if (preBreakNotifiedTargetRef.current === nextBreakTime) {
+        clearPreBreakNotificationTimer();
+        return;
+      }
 
       const isPhaseTransition = remainingSeconds != null && remainingSeconds <= 1;
       if (
@@ -274,16 +281,29 @@ function App() {
         millisUntilBreak > PRE_BREAK_NOTIFICATION_MIN_MS &&
         millisUntilBreak <= PRE_BREAK_NOTIFICATION_WINDOW_MS
       ) {
+        clearPreBreakNotificationTimer();
         void sendPreBreakNotification(nextBreakTime);
         return;
       }
 
       const delayMs = millisUntilBreak - PRE_BREAK_NOTIFICATION_WINDOW_MS;
       if (delayMs > 0) {
+        // Avoid tearing down and recreating the same timeout on every 1-second tick.
+        if (
+          preBreakNotificationTimerRef.current !== null &&
+          preBreakScheduledTargetRef.current === nextBreakTime
+        ) {
+          return;
+        }
+        clearPreBreakNotificationTimer();
+        preBreakScheduledTargetRef.current = nextBreakTime;
         preBreakNotificationTimerRef.current = setTimeout(() => {
           preBreakNotificationTimerRef.current = null;
+          preBreakScheduledTargetRef.current = null;
           void sendPreBreakNotification(nextBreakTime);
         }, delayMs);
+      } else {
+        clearPreBreakNotificationTimer();
       }
     },
     [
@@ -306,15 +326,15 @@ function App() {
 
       const activeSettings = settingsOverride ?? useAppStore.getState().settings;
 
-      if (phase === 'break') {
-        void api.closePreBreakReminderWindow();
-      } else {
-        api.closeReminderWindow().catch((error) => {
-          console.error('Failed to close reminder window:', error);
-        });
-      }
-
       if (!isSpecialWindow) {
+        if (phase === 'break') {
+          void api.closePreBreakReminderWindow();
+        } else {
+          api.closeReminderWindow().catch((error) => {
+            console.error('Failed to close reminder window:', error);
+          });
+        }
+
         if (phase === 'break') {
           void startRestMusic(activeSettings.restMusicEnabled, activeSettings.restMusicDirectory);
         } else {
@@ -421,6 +441,7 @@ function App() {
     );
 
     // For reminder window, proactively fetch timer info once for immediate render
+    // and tear down all Tauri event listeners cleanly before native window destruction.
     if (isSpecialWindow) {
       api.getTimerInfo().then((info) => {
         if (isMountedRef.current) {
@@ -429,6 +450,16 @@ function App() {
       }).catch((error) => {
         console.error('Failed to load timer info:', error);
       });
+
+      if (isReminderWindow) {
+        unsubscribers.push(
+          api.onReminderPrepareClose(() => {
+            if (!isMountedRef.current) return;
+            isMountedRef.current = false;
+            cleanupUnsubscribers(unsubscribers, isMountedRef);
+          })
+        );
+      }
     }
 
     let preBreakNativeListenerDispose: (() => void) | null = null;

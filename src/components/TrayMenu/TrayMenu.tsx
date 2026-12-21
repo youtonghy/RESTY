@@ -87,23 +87,36 @@ export function TrayMenu({ onClose }: TrayMenuProps) {
       setIsFocusPollingEnabled(true);
     };
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setIsFocusPollingEnabled(false);
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('blur', handleBlur);
     window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Polling check for focus - reliable fallback for Linux
-    const focusCheckInterval = isFocusPollingEnabled
-      ? setInterval(() => {
-          if (!document.hasFocus()) {
-            void closeMenu();
-          }
-        }, 150)
-      : undefined;
+    const focusCheckInterval =
+      isFocusPollingEnabled && !document.hidden
+        ? setInterval(() => {
+            if (document.hidden) {
+              setIsFocusPollingEnabled(false);
+              return;
+            }
+            if (!document.hasFocus()) {
+              void closeMenu();
+            }
+          }, 150)
+        : undefined;
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('blur', handleBlur);
       window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (blurTimer) clearTimeout(blurTimer);
       if (focusCheckInterval) {
         clearInterval(focusCheckInterval);

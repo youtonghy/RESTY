@@ -160,14 +160,46 @@ export function Reminder({ isFullscreen = true, mode = 'break' }: ReminderProps)
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const browserWindow = window as Window;
+    let active = true;
+    let unlistenPrepareClose: (() => void) | undefined;
 
     const syncFromBackend = () => {
       api.getTimerInfo().then((info) => {
+        if (!active) return;
         setTimerInfo(info);
       }).catch((err) => {
         console.error('Failed to sync timer info:', err);
       });
     };
+
+    const closeSyncResources = () => {
+      if (syncChannelRef.current) {
+        syncChannelRef.current.onmessage = null;
+        syncChannelRef.current.close();
+        syncChannelRef.current = null;
+      }
+    };
+
+    void api
+      .onReminderPrepareClose(() => {
+        active = false;
+        closeSyncResources();
+        if (unlistenPrepareClose) {
+          const dispose = unlistenPrepareClose;
+          unlistenPrepareClose = undefined;
+          dispose();
+        }
+      })
+      .then((dispose) => {
+        if (!active) {
+          dispose();
+          return;
+        }
+        unlistenPrepareClose = dispose;
+      })
+      .catch((err) => {
+        console.warn('Failed to subscribe to reminder close cleanup:', err);
+      });
 
     if ('BroadcastChannel' in browserWindow) {
       const channel = new BroadcastChannel(TIMER_SYNC_KEY);
@@ -178,8 +210,12 @@ export function Reminder({ isFullscreen = true, mode = 'break' }: ReminderProps)
         }
       };
       return () => {
-        channel.close();
-        syncChannelRef.current = null;
+        active = false;
+        closeSyncResources();
+        if (unlistenPrepareClose) {
+          unlistenPrepareClose();
+          unlistenPrepareClose = undefined;
+        }
       };
     }
 
@@ -191,7 +227,12 @@ export function Reminder({ isFullscreen = true, mode = 'break' }: ReminderProps)
 
     browserWindow.addEventListener('storage', handleStorage);
     return () => {
+      active = false;
       browserWindow.removeEventListener('storage', handleStorage);
+      if (unlistenPrepareClose) {
+        unlistenPrepareClose();
+        unlistenPrepareClose = undefined;
+      }
     };
   }, [setTimerInfo]);
 

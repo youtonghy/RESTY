@@ -177,10 +177,12 @@ export function AchievementsClassic() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     let unlisten: (() => void) | undefined;
     const subscribe = async () => {
       try {
-        unlisten = await api.onAchievementUnlocked((achievement) => {
+        const dispose = await api.onAchievementUnlocked((achievement) => {
+          if (!active) return;
           setUnlocks((prev) => {
             if (prev.some((item) => item.id === achievement.id)) {
               return prev;
@@ -190,6 +192,11 @@ export function AchievementsClassic() {
             return [...prev, achievement];
           });
         });
+        if (!active) {
+          dispose();
+          return;
+        }
+        unlisten = dispose;
       } catch (error) {
         console.error('Failed to subscribe to achievement updates:', error);
       }
@@ -198,6 +205,7 @@ export function AchievementsClassic() {
     void subscribe();
 
     return () => {
+      active = false;
       if (unlisten) unlisten();
     };
   }, []);

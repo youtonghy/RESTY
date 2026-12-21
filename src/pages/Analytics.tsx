@@ -13,6 +13,7 @@ import {
   isPendingSession,
   isSettledBreak,
 } from '../utils/sessionStats';
+import { useDocumentVisibility } from '../hooks/useDocumentVisibility';
 import { useLocalDayKey } from '../hooks/useLocalDayKey';
 
 /** Coalesces the two `session-upserted` events of one phase change. */
@@ -417,6 +418,9 @@ export function Analytics() {
   const [heatmapLoading, setHeatmapLoading] = useState(false);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[]>([]);
   const isZh = useMemo(() => i18n.language.startsWith('zh'), [i18n.language]);
+  const isDocumentVisible = useDocumentVisibility();
+  const isDocumentVisibleRef = useRef(isDocumentVisible);
+  const pendingBackgroundRefreshRef = useRef(false);
   const isMountedRef = useRef(true);
   const analyticsRequestSeqRef = useRef(0);
   const heatmapRequestSeqRef = useRef(0);
@@ -659,7 +663,16 @@ export function Analytics() {
     return () => window.clearTimeout(id);
   }, [loadHeatmapData]);
 
-  // 实时更新：会话新增/完成/跳过时刷新数据
+  useEffect(() => {
+    isDocumentVisibleRef.current = isDocumentVisible;
+    if (isDocumentVisible && pendingBackgroundRefreshRef.current) {
+      pendingBackgroundRefreshRef.current = false;
+      void loadAnalytics(true);
+      void loadHeatmapData(true);
+    }
+  }, [isDocumentVisible, loadAnalytics, loadHeatmapData]);
+
+  // 实时更新：会话新增/完成/跳过时刷新数据（隐藏窗口时延后到重新可见再拉取，避免后台全量 IPC）
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
@@ -667,15 +680,28 @@ export function Analytics() {
 
     const subscribe = async () => {
       try {
-        unlisten = await api.onSessionUpserted(() => {
+        const dispose = await api.onSessionUpserted(() => {
           if (!active) return;
+          if (!isDocumentVisibleRef.current) {
+            pendingBackgroundRefreshRef.current = true;
+            return;
+          }
           window.clearTimeout(refreshTimer);
           refreshTimer = window.setTimeout(() => {
             if (!active) return;
+            if (!isDocumentVisibleRef.current) {
+              pendingBackgroundRefreshRef.current = true;
+              return;
+            }
             void loadAnalytics(true);
             void loadHeatmapData(true);
           }, SESSION_REFRESH_DEBOUNCE_MS);
         });
+        if (!active) {
+          dispose();
+          return;
+        }
+        unlisten = dispose;
       } catch (error) {
         console.error('Failed to subscribe to session updates:', error);
       }

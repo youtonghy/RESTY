@@ -3,7 +3,7 @@ use crate::services::DatabaseService;
 use crate::utils::AppResult;
 use chrono::{Duration as ChronoDuration, Local, TimeZone, Utc};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::time::{self, Duration as TokioDuration, MissedTickBehavior};
 use uuid::Uuid;
 
@@ -47,6 +47,41 @@ struct TimerServiceState {
     paused_due_to_system_suspend: bool,
     last_power_restart_at: Option<chrono::DateTime<Utc>>,
     pending_power_restart: bool,
+    /// Tracks which `next_break_time` already woke hidden windows for the 1-minute pre-break notification.
+    pre_break_wake_notified_for: Option<chrono::DateTime<Utc>>,
+}
+
+const PRE_BREAK_NOTIFICATION_WINDOW_SECS: i64 = 60;
+const PRE_BREAK_NOTIFICATION_MIN_SECS: i64 = 5;
+
+/// Determines whether a regular background tick should wake hidden windows so the
+/// main window can fire the 1-minute pre-break notification on time even while
+/// regular per-second IPC updates are suppressed for hidden windows.
+fn should_wake_hidden_for_pre_break(
+    phase: &TimerPhase,
+    state: &TimerState,
+    flow_mode: bool,
+    now: chrono::DateTime<Utc>,
+    next_break_time: Option<chrono::DateTime<Utc>>,
+    last_notified_for: Option<chrono::DateTime<Utc>>,
+) -> Option<chrono::DateTime<Utc>> {
+    if flow_mode || *phase != TimerPhase::Work || *state != TimerState::Running {
+        return None;
+    }
+
+    let target = next_break_time?;
+    if last_notified_for == Some(target) {
+        return None;
+    }
+
+    let seconds_until_break = (target - now).num_seconds();
+    if seconds_until_break > PRE_BREAK_NOTIFICATION_MIN_SECS
+        && seconds_until_break <= PRE_BREAK_NOTIFICATION_WINDOW_SECS
+    {
+        Some(target)
+    } else {
+        None
+    }
 }
 
 pub struct TimerServiceConfig {
@@ -248,6 +283,7 @@ impl TimerService {
             paused_due_to_system_suspend: false,
             last_power_restart_at: None,
             pending_power_restart: false,
+            pre_break_wake_notified_for: None,
         };
         state.reset_segment_progress();
 
@@ -275,6 +311,7 @@ impl TimerService {
         state.reset_pause_tracking();
         state.paused_due_to_display_off = false;
         state.paused_due_to_system_suspend = false;
+        state.pre_break_wake_notified_for = None;
         drop(state);
 
         self.persist_session_start();
@@ -299,6 +336,7 @@ impl TimerService {
         state.reset_pause_tracking();
         state.paused_due_to_display_off = false;
         state.paused_due_to_system_suspend = false;
+        state.pre_break_wake_notified_for = None;
         drop(state);
 
         self.persist_session_start();
@@ -425,6 +463,7 @@ impl TimerService {
         state.reset_pause_tracking();
         state.paused_due_to_display_off = false;
         state.paused_due_to_system_suspend = false;
+        state.pre_break_wake_notified_for = None;
         drop(state);
         self.emit_timer_update();
         Ok(())
@@ -439,12 +478,12 @@ impl TimerService {
             return Ok(None);
         }
 
+        let now = Utc::now();
         let mut timer_finished = false;
         let next_phase = state.phase.clone();
         let mut session = None;
 
         if let Some(end_time) = state.phase_end_time {
-            let now = Utc::now();
             if now >= end_time {
                 state.remaining_seconds = 0;
                 timer_finished = true;
@@ -461,7 +500,7 @@ impl TimerService {
         let should_auto_cycle = timer_finished && state.auto_cycle;
         // Evaluate whether break suppression is active; clear if expired
         let suppress_breaks_active = if let Some(until) = state.suppress_breaks_until {
-            if Utc::now() < until {
+            if now < until {
                 true
             } else {
                 // Clear expired suppression
@@ -471,8 +510,32 @@ impl TimerService {
         } else {
             false
         };
+
+        let should_wake_hidden = if timer_finished {
+            false
+        } else {
+            let next_break_time = if flow_mode {
+                None
+            } else {
+                Self::compute_next_break_time_from_state(&state)
+            };
+            if let Some(target) = should_wake_hidden_for_pre_break(
+                &state.phase,
+                &state.state,
+                flow_mode,
+                now,
+                next_break_time,
+                state.pre_break_wake_notified_for,
+            ) {
+                state.pre_break_wake_notified_for = Some(target);
+                true
+            } else {
+                false
+            }
+        };
         drop(state);
 
+        let mut phase_transitioned = false;
         if timer_finished {
             println!(
                 "TimerService: timer finished, auto_cycle={}",
@@ -492,11 +555,13 @@ impl TimerService {
                             self.advance_segment_if_needed(segmented_active);
                             // Skip break: immediately start another work session
                             self.start_work()?;
+                            phase_transitioned = true;
                         } else {
                             println!("TimerService: Auto-cycling to break");
                             // Start break and show reminder
                             self.start_break()?;
                             self.show_break_reminder();
+                            phase_transitioned = true;
                         }
                     }
                     TimerPhase::Break => {
@@ -504,13 +569,20 @@ impl TimerService {
                         // Break finished, start work
                         self.advance_segment_if_needed(segmented_active);
                         self.start_work()?;
+                        phase_transitioned = true;
                     }
                     TimerPhase::Idle => {}
                 }
             }
         }
 
-        self.emit_timer_update();
+        if phase_transitioned {
+            // `start_work` / `start_break` already emitted the full timer update.
+        } else if timer_finished || should_wake_hidden {
+            self.emit_timer_update();
+        } else {
+            self.emit_timer_update_to_visible_windows();
+        }
         Ok(session)
     }
 
@@ -801,12 +873,49 @@ impl TimerService {
         });
     }
 
-    /// Emit timer update event
+    /// Emit timer update event to all windows (used on state/phase transitions).
     /// 将计时器状态推送给前端，驱动 UI 更新。
     fn emit_timer_update(&self) {
         let info = self.get_info();
         if let Err(e) = self.app.emit("timer-update", info) {
             eprintln!("Failed to emit timer-update: {}", e);
+        }
+    }
+
+    /// Emit timer update event only to currently visible windows so hidden
+    /// background WebViews do not receive per-second `evaluateJavaScript` IPC.
+    fn emit_timer_update_to_visible_windows(&self) {
+        let visible_labels: Vec<String> = self
+            .app
+            .webview_windows()
+            .into_iter()
+            .filter_map(|(label, window)| {
+                if window.is_visible().unwrap_or(false) {
+                    Some(label)
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        if visible_labels.is_empty() {
+            return;
+        }
+
+        let info = self.get_info();
+        for label in visible_labels {
+            if let Err(e) = self.app.emit_to(&label, "timer-update", info.clone()) {
+                eprintln!("Failed to emit timer-update to {}: {}", label, e);
+            }
+        }
+    }
+
+    /// Emit the latest timer state to a single window (e.g. when the main
+    /// window is shown again after being hidden in the tray).
+    pub fn emit_timer_update_to(&self, label: &str) {
+        let info = self.get_info();
+        if let Err(e) = self.app.emit_to(label, "timer-update", info) {
+            eprintln!("Failed to emit timer-update to {}: {}", label, e);
         }
     }
 
@@ -932,7 +1041,8 @@ impl TimerService {
 
 #[cfg(test)]
 mod pause_tests {
-    use super::active_session_seconds;
+    use super::{active_session_seconds, should_wake_hidden_for_pre_break};
+    use crate::models::{TimerPhase, TimerState};
     use chrono::{Duration, TimeZone, Utc};
 
     #[test]
@@ -950,6 +1060,86 @@ mod pause_tests {
         assert_eq!(
             active_session_seconds(start, start + Duration::seconds(90), -5),
             90
+        );
+    }
+
+    #[test]
+    fn hidden_pre_break_wake_triggers_once_inside_one_minute_window() {
+        let now = Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap();
+        let target = now + Duration::seconds(60);
+
+        // Before 60s window: stays silent
+        assert_eq!(
+            should_wake_hidden_for_pre_break(
+                &TimerPhase::Work,
+                &TimerState::Running,
+                false,
+                now - Duration::seconds(1),
+                Some(target),
+                None,
+            ),
+            None
+        );
+
+        // Inside (5s, 60s] window: wakes hidden main window once
+        assert_eq!(
+            should_wake_hidden_for_pre_break(
+                &TimerPhase::Work,
+                &TimerState::Running,
+                false,
+                now,
+                Some(target),
+                None,
+            ),
+            Some(target)
+        );
+
+        // Same target already notified: does not repeat
+        assert_eq!(
+            should_wake_hidden_for_pre_break(
+                &TimerPhase::Work,
+                &TimerState::Running,
+                false,
+                now + Duration::seconds(10),
+                Some(target),
+                Some(target),
+            ),
+            None
+        );
+
+        // Inside last 5 seconds or flow mode or break phase: does not wake
+        assert_eq!(
+            should_wake_hidden_for_pre_break(
+                &TimerPhase::Work,
+                &TimerState::Running,
+                false,
+                target - Duration::seconds(5),
+                Some(target),
+                None,
+            ),
+            None
+        );
+        assert_eq!(
+            should_wake_hidden_for_pre_break(
+                &TimerPhase::Work,
+                &TimerState::Running,
+                true,
+                now,
+                Some(target),
+                None,
+            ),
+            None
+        );
+        assert_eq!(
+            should_wake_hidden_for_pre_break(
+                &TimerPhase::Break,
+                &TimerState::Running,
+                false,
+                now,
+                Some(target),
+                None,
+            ),
+            None
         );
     }
 }

@@ -174,7 +174,7 @@ export function AchievementsModern() {
 
   useEffect(() => {
     let active = true;
-    if (typeof window !== 'undefined') {
+    if (import.meta.env.DEV && typeof window !== 'undefined') {
       (window as any).__setAchievements = setUnlocks;
     }
     api
@@ -188,14 +188,23 @@ export function AchievementsModern() {
       });
     return () => {
       active = false;
+      if (
+        import.meta.env.DEV &&
+        typeof window !== 'undefined' &&
+        (window as any).__setAchievements === setUnlocks
+      ) {
+        delete (window as any).__setAchievements;
+      }
     };
   }, []);
 
   useEffect(() => {
+    let active = true;
     let unlisten: (() => void) | undefined;
     const subscribe = async () => {
       try {
-        unlisten = await api.onAchievementUnlocked((achievement) => {
+        const dispose = await api.onAchievementUnlocked((achievement) => {
+          if (!active) return;
           setUnlocks((prev) => {
             if (prev.some((item) => item.id === achievement.id)) {
               return prev;
@@ -205,6 +214,11 @@ export function AchievementsModern() {
             return [...prev, achievement];
           });
         });
+        if (!active) {
+          dispose();
+          return;
+        }
+        unlisten = dispose;
       } catch (error) {
         console.error('Failed to subscribe to achievement updates:', error);
       }
@@ -213,6 +227,7 @@ export function AchievementsModern() {
     void subscribe();
 
     return () => {
+      active = false;
       if (unlisten) unlisten();
     };
   }, []);

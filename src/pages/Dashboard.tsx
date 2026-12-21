@@ -1,5 +1,6 @@
 import { WorkFocusIcon, BreakFocusIcon, ClockIcon, ProgressIcon, CountdownIcon, NextSessionIcon } from '../themes/DashboardIcons';
 import {
+  memo,
   ReactNode,
   useCallback,
   useEffect,
@@ -15,9 +16,11 @@ import {
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { useDocumentVisibility } from "../hooks/useDocumentVisibility";
 import { useAppStore } from "../store";
 import type { TimerPhase } from "../types";
 import * as api from "../utils/api";
+import { quantizeProgress } from "../utils/dashboardProgress";
 import {
   DRAG_INTENT_THRESHOLD_PX,
   DRAG_REORDER_DELAY_MS,
@@ -1085,8 +1088,8 @@ interface PercentCardProps {
   tabIndex?: number;
 }
 
-// 百分比进度卡片（复用 FeatureCard）
-function PercentCard({
+// 百分比进度卡片（复用 FeatureCard，memo 避免每秒无关重渲染）
+const PercentCard = memo(function PercentCard({
   value,
   label,
   info,
@@ -1097,28 +1100,32 @@ function PercentCard({
   accent,
   tabIndex,
 }: PercentCardProps) {
-  const progressStyle =
-    gradient || glow || accent
-      ? ({
-          ...(gradient ? { ["--progress-gradient" as any]: gradient } : null),
-          ...(glow ? { ["--progress-glow" as any]: glow } : null),
-          ...(accent ? { ["--progress-icon-color" as any]: accent } : null),
-        } as CSSProperties)
-      : undefined;
+  const quantized = quantizeProgress(value);
+  const progressStyle = useMemo(
+    () =>
+      gradient || glow || accent
+        ? ({
+            ...(gradient ? { ["--progress-gradient" as any]: gradient } : null),
+            ...(glow ? { ["--progress-glow" as any]: glow } : null),
+            ...(accent ? { ["--progress-icon-color" as any]: accent } : null),
+          } as CSSProperties)
+        : undefined,
+    [accent, glow, gradient],
+  );
 
   return (
     <FeatureCard
       primary={formatted}
       label={joinParts([label, info])}
-      icon={<ProgressIcon progress={clamp01(value)} />}
+      icon={<ProgressIcon progress={quantized} />}
       iconTone="progress"
-      progress={clamp01(value)}
+      progress={quantized}
       delay={delay}
       style={progressStyle}
       tabIndex={tabIndex}
     />
   );
-}
+});
 
 interface NextSlotCardProps {
   primary: string;
@@ -1694,6 +1701,7 @@ export function Dashboard({
   const nextBreakTime = useAppStore((state) => state.timerInfo.nextBreakTime);
   const setTimerInfo = useAppStore((state) => state.setTimerInfo);
   const flowModeEnabled = useAppStore((state) => state.settings.flowModeEnabled);
+  const isDocumentVisible = useDocumentVisibility();
   const [now, setNow] = useState(() => new Date());
   const isTimerPaused = timerState === "paused";
   const hasLiveSecondTick =
@@ -1733,9 +1741,15 @@ export function Dashboard({
   >(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      (window as any).__setActiveSettingsCardId = setActiveSettingsCardId;
+    if (!import.meta.env.DEV || typeof window === "undefined") {
+      return undefined;
     }
+    (window as any).__setActiveSettingsCardId = setActiveSettingsCardId;
+    return () => {
+      if ((window as any).__setActiveSettingsCardId === setActiveSettingsCardId) {
+        delete (window as any).__setActiveSettingsCardId;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -1745,15 +1759,22 @@ export function Dashboard({
   }, [cardInstances, isReadOnly]);
 
   useEffect(() => {
+    if (!isDocumentVisible) return;
+    setNow(new Date());
     api
       .getTimerInfo()
       .then(setTimerInfo)
       .catch((error) => {
         console.error("Failed to load timer info:", error);
       });
-  }, [setTimerInfo]);
+  }, [isDocumentVisible, setTimerInfo]);
 
   useEffect(() => {
+    // Pause background clock ticks while the main window is hidden in the tray.
+    if (!isDocumentVisible) {
+      return undefined;
+    }
+
     if (hasLiveSecondTick) {
       const id = window.setInterval(() => {
         setNow(new Date());
@@ -1780,7 +1801,7 @@ export function Dashboard({
         window.clearTimeout(timeoutId);
       }
     };
-  }, [hasLiveSecondTick]);
+  }, [hasLiveSecondTick, isDocumentVisible]);
 
   const handleTogglePause = useCallback(() => {
     const request =
@@ -1838,25 +1859,25 @@ export function Dashboard({
     const start = new Date(now);
     start.setHours(0, 0, 0, 0);
     const end = addDays(start, 1);
-    return getProgressBetween(start, end, now);
+    return quantizeProgress(getProgressBetween(start, end, now));
   }, [now]);
 
   const weekProgress = useMemo(() => {
     const start = getStartOfWeek(now);
     const end = addDays(start, 7);
-    return getProgressBetween(start, end, now);
+    return quantizeProgress(getProgressBetween(start, end, now));
   }, [now]);
 
   const monthProgress = useMemo(() => {
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    return getProgressBetween(start, end, now);
+    return quantizeProgress(getProgressBetween(start, end, now));
   }, [now]);
 
   const yearProgress = useMemo(() => {
     const start = new Date(now.getFullYear(), 0, 1);
     const end = new Date(now.getFullYear() + 1, 0, 1);
-    return getProgressBetween(start, end, now);
+    return quantizeProgress(getProgressBetween(start, end, now));
   }, [now]);
 
   const percentFormatter = useMemo(

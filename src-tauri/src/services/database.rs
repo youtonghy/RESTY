@@ -5,7 +5,7 @@ use crate::models::{
 use crate::utils::{AppError, AppResult};
 use chrono::Utc;
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
@@ -319,6 +319,95 @@ impl DatabaseService {
         Ok(())
     }
 
+    /// Stream-serialize a JSON payload directly into a buffered temp file and
+    /// atomically rename it into place, avoiding multi-megabyte intermediate
+    /// `String` allocations on large session histories.
+    fn write_json_atomic_stream<T: serde::Serialize + ?Sized>(
+        &self,
+        target: PathBuf,
+        value: &T,
+        pretty: bool,
+    ) -> AppResult<()> {
+        let parent = target.parent().unwrap_or(&self.data_dir);
+        fs::create_dir_all(parent).map_err(|e| {
+            AppError::DatabaseError(format!(
+                "Failed to create data directory {}: {}",
+                parent.display(),
+                e
+            ))
+        })?;
+
+        let file_name = target
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or("data.json");
+        let tmp_path = target.with_file_name(format!("{file_name}.tmp"));
+
+        {
+            let file = OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(&tmp_path)
+                .map_err(|e| {
+                    AppError::DatabaseError(format!(
+                        "Failed to create temp file {}: {}",
+                        tmp_path.display(),
+                        e
+                    ))
+                })?;
+            let mut writer = BufWriter::with_capacity(64 * 1024, file);
+            let serialize_result = if pretty {
+                serde_json::to_writer_pretty(&mut writer, value)
+            } else {
+                serde_json::to_writer(&mut writer, value)
+            };
+            serialize_result.map_err(|e| {
+                AppError::DatabaseError(format!(
+                    "Failed to serialize JSON to {}: {}",
+                    tmp_path.display(),
+                    e
+                ))
+            })?;
+            writer.flush().map_err(|e| {
+                AppError::DatabaseError(format!(
+                    "Failed to flush temp file {}: {}",
+                    tmp_path.display(),
+                    e
+                ))
+            })?;
+            let file = writer.into_inner().map_err(|e| {
+                AppError::DatabaseError(format!(
+                    "Failed to finalize temp file {}: {}",
+                    tmp_path.display(),
+                    e.error()
+                ))
+            })?;
+            file.sync_all().map_err(|e| {
+                AppError::DatabaseError(format!(
+                    "Failed to sync temp file {}: {}",
+                    tmp_path.display(),
+                    e
+                ))
+            })?;
+        }
+
+        fs::rename(&tmp_path, &target).map_err(|e| {
+            AppError::DatabaseError(format!(
+                "Failed to replace file {} atomically: {}",
+                target.display(),
+                e
+            ))
+        })?;
+
+        let _ = OpenOptions::new()
+            .read(true)
+            .open(parent)
+            .and_then(|dir| dir.sync_all());
+
+        Ok(())
+    }
+
     /// Load settings from file
     async fn load_settings_from_file(&self) -> AppResult<()> {
         let file_path = self.settings_file();
@@ -466,22 +555,41 @@ impl DatabaseService {
             return 0;
         }
 
-        let mut ordered = sessions.to_vec();
-        ordered.sort_by_key(|session| session.start_time);
+        #[derive(Clone, Copy)]
+        struct GapSlice {
+            start_time: chrono::DateTime<Utc>,
+            end_time: chrono::DateTime<Utc>,
+            is_work: bool,
+            is_power_interrupt_work: bool,
+            is_power_interrupt_break: bool,
+        }
+
+        // Avoid deep-cloning every `Session` (heap `String` id and notes) just to sort by start_time.
+        let mut ordered: Vec<GapSlice> = sessions
+            .iter()
+            .map(|session| {
+                let note = session.notes.as_deref();
+                GapSlice {
+                    start_time: session.start_time,
+                    end_time: session.end_time,
+                    is_work: matches!(session.session_type, SessionType::Work),
+                    is_power_interrupt_work: note == Some(POWER_INTERRUPT_WORK_NOTE),
+                    is_power_interrupt_break: note == Some(POWER_INTERRUPT_BREAK_NOTE),
+                }
+            })
+            .collect();
+        ordered.sort_by_key(|slice| slice.start_time);
 
         let mut total = 0;
-        for idx in 0..ordered.len().saturating_sub(1) {
-            let prev = &ordered[idx];
-            let next = &ordered[idx + 1];
+        for pair in ordered.windows(2) {
+            let prev = pair[0];
+            let next = pair[1];
             let gap_seconds = (next.start_time - prev.end_time).num_seconds();
             if gap_seconds <= 0 {
                 continue;
             }
-            let prev_note = prev.notes.as_deref();
-            let should_fill = (matches!(prev.session_type, SessionType::Work)
-                && matches!(next.session_type, SessionType::Work)
-                && prev_note != Some(POWER_INTERRUPT_WORK_NOTE))
-                || prev_note == Some(POWER_INTERRUPT_BREAK_NOTE);
+            let should_fill = (prev.is_work && next.is_work && !prev.is_power_interrupt_work)
+                || prev.is_power_interrupt_break;
             if !should_fill {
                 continue;
             }
@@ -508,26 +616,25 @@ impl DatabaseService {
         Ok(())
     }
 
-    /// Apply `mutate` to the session cache and persist the result.
+    /// Apply `mutate` to the session cache and persist the result without
+    /// deep-cloning the full `Vec<Session>` or building a multi-megabyte JSON
+    /// string in memory.
     ///
-    /// The file lock is taken before the snapshot so concurrent writers reach
-    /// disk in the same order they changed the cache; otherwise an older
-    /// snapshot could land after a newer one and drop a record.
-    /// `mutate` returns whether anything changed; unchanged caches skip the write.
-    async fn mutate_sessions<F>(&self, mutate: F) -> AppResult<Option<Vec<Session>>>
+    /// The file lock is held across mutation and persistence so concurrent
+    /// writers reach disk in the same order they changed the cache.
+    async fn mutate_sessions<F>(&self, mutate: F) -> AppResult<bool>
     where
         F: FnOnce(&mut Vec<Session>) -> bool,
     {
         self.wait_persisted_ready().await;
         let _guard = self.file_write_lock.lock().await;
 
-        let snapshot = {
+        {
             let mut sessions = self.sessions.write().await;
             if !mutate(&mut sessions) {
-                return Ok(None);
+                return Ok(false);
             }
-            sessions.clone()
-        };
+        }
 
         if self.sessions_write_blocked.load(Ordering::SeqCst) {
             return Err(AppError::DatabaseError(
@@ -535,11 +642,10 @@ impl DatabaseService {
             ));
         }
 
-        let json = serde_json::to_string_pretty(&snapshot)
-            .map_err(|e| AppError::DatabaseError(format!("Failed to serialize sessions: {}", e)))?;
-        self.write_json_atomic(self.sessions_file(), &json)?;
+        let sessions = self.sessions.read().await;
+        self.write_json_atomic_stream(self.sessions_file(), &*sessions, false)?;
 
-        Ok(Some(snapshot))
+        Ok(true)
     }
 
     async fn unlock_achievement(&self, id: &str) -> AppResult<Option<AchievementUnlock>> {
@@ -570,14 +676,11 @@ impl DatabaseService {
         Ok(())
     }
 
-    async fn unlock_duration_achievements(
+    async fn unlock_duration_achievements_from_totals(
         &self,
-        sessions: &[Session],
-        more_rest_enabled: bool,
+        total_work_seconds: i64,
+        total_break_seconds: i64,
     ) -> AppResult<()> {
-        let total_work_seconds = Self::total_work_seconds(sessions);
-        let total_break_seconds = Self::total_break_seconds(sessions, more_rest_enabled);
-
         for hours in work_hour_thresholds(total_work_seconds) {
             let threshold_seconds = hours * SECONDS_PER_HOUR;
             if total_work_seconds >= threshold_seconds {
@@ -597,14 +700,26 @@ impl DatabaseService {
         Ok(())
     }
 
+    async fn compute_duration_totals(&self, more_rest_enabled: bool) -> (i64, i64) {
+        let sessions = self.sessions_read().await;
+        let total_work = Self::total_work_seconds(&sessions);
+        let total_break = Self::total_break_seconds(&sessions, more_rest_enabled);
+        (total_work, total_break)
+    }
+
     async fn reconcile_achievements(&self) -> AppResult<()> {
-        let sessions_snapshot = {
-            let sessions = self.sessions_read().await;
-            sessions.clone()
-        };
         let settings_snapshot = {
             let settings = self.settings.lock().await;
             settings.clone()
+        };
+        let (has_completed_work, has_completed_break, total_work_seconds, total_break_seconds) = {
+            let sessions = self.sessions_read().await;
+            (
+                sessions.iter().any(Self::is_completed_work),
+                sessions.iter().any(Self::is_completed_break),
+                Self::total_work_seconds(&sessions),
+                Self::total_break_seconds(&sessions, settings_snapshot.more_rest_enabled),
+            )
         };
 
         if settings_snapshot.autostart {
@@ -613,15 +728,15 @@ impl DatabaseService {
                 .await?;
         }
 
-        if sessions_snapshot.iter().any(Self::is_completed_work) {
+        if has_completed_work {
             let _ = self.unlock_achievement(ACHIEVEMENT_FIRST_WORK).await?;
         }
 
-        if sessions_snapshot.iter().any(Self::is_completed_break) {
+        if has_completed_break {
             let _ = self.unlock_achievement(ACHIEVEMENT_FIRST_BREAK).await?;
         }
 
-        self.unlock_duration_achievements(&sessions_snapshot, settings_snapshot.more_rest_enabled)
+        self.unlock_duration_achievements_from_totals(total_work_seconds, total_break_seconds)
             .await?;
 
         Ok(())
@@ -687,11 +802,10 @@ impl DatabaseService {
                 .await?;
         }
 
-        let sessions_snapshot = {
-            let sessions = self.sessions_read().await;
-            sessions.clone()
-        };
-        self.unlock_duration_achievements(&sessions_snapshot, normalized.more_rest_enabled)
+        let (total_work_seconds, total_break_seconds) = self
+            .compute_duration_totals(normalized.more_rest_enabled)
+            .await;
+        self.unlock_duration_achievements_from_totals(total_work_seconds, total_break_seconds)
             .await?;
 
         Ok(())
@@ -820,7 +934,7 @@ impl DatabaseService {
             return Ok(());
         }
 
-        let sessions_snapshot = self
+        let _ = self
             .mutate_sessions(|sessions| {
                 if let Some(existing) = sessions.iter_mut().find(|s| s.id == session.id) {
                     if !(existing.duration > 0 && session.duration == 0) {
@@ -831,19 +945,20 @@ impl DatabaseService {
                 }
                 true
             })
-            .await?
-            .unwrap_or_default();
+            .await?;
 
-        let settings_snapshot = {
+        let more_rest_enabled = {
             let settings = self.settings.lock().await;
-            settings.clone()
+            settings.more_rest_enabled
         };
 
         // Notify frontend listeners for real-time updates
         let _ = self.app.emit("session-upserted", session.clone());
 
         self.unlock_for_session(session).await?;
-        self.unlock_duration_achievements(&sessions_snapshot, settings_snapshot.more_rest_enabled)
+        let (total_work_seconds, total_break_seconds) =
+            self.compute_duration_totals(more_rest_enabled).await;
+        self.unlock_duration_achievements_from_totals(total_work_seconds, total_break_seconds)
             .await?;
 
         Ok(())
@@ -1011,5 +1126,50 @@ mod tests {
 
         let late_subscriber = sender.subscribe();
         assert!(*late_subscriber.borrow());
+    }
+
+    #[test]
+    fn more_rest_gap_seconds_sorts_without_cloning_sessions() {
+        use super::{DatabaseService, POWER_INTERRUPT_BREAK_NOTE, POWER_INTERRUPT_WORK_NOTE};
+        let base = Utc.with_ymd_and_hms(2026, 1, 1, 9, 0, 0).unwrap();
+        let make =
+            |id: &str, kind: SessionType, start_min: i64, end_min: i64, notes: Option<&str>| {
+                Session {
+                    id: id.to_string(),
+                    session_type: kind,
+                    start_time: base + Duration::minutes(start_min),
+                    end_time: base + Duration::minutes(end_min),
+                    duration: (end_min - start_min) * 60,
+                    planned_duration: (end_min - start_min) * 60,
+                    is_skipped: false,
+                    extended_seconds: 0,
+                    notes: notes.map(|n| n.to_string()),
+                }
+            };
+
+        // Intentionally unsorted input
+        let sessions = vec![
+            make(
+                "3",
+                SessionType::Work,
+                50,
+                70,
+                Some(POWER_INTERRUPT_WORK_NOTE),
+            ),
+            make("1", SessionType::Work, 0, 20, None),
+            make("4", SessionType::Work, 80, 100, None),
+            make(
+                "2",
+                SessionType::Work,
+                30,
+                40,
+                Some(POWER_INTERRUPT_BREAK_NOTE),
+            ),
+        ];
+
+        // 1 -> 2: work->work (10m gap counted)
+        // 2 -> 3: power-interrupt-break note (10m gap counted)
+        // 3 -> 4: power-interrupt-work note (10m gap NOT counted)
+        assert_eq!(DatabaseService::more_rest_gap_seconds(&sessions), 20 * 60);
     }
 }

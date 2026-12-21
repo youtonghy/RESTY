@@ -251,7 +251,7 @@ mod macos_impl {
         }
 
         unsafe {
-            let _pool = NSAutoreleasePool::new(nil);
+            let pool = NSAutoreleasePool::new(nil);
             let observer_class = OBSERVER_CLASS.get_or_init(register_observer_class);
             let observer: id = msg_send![*observer_class, new];
             let workspace_class = class!(NSWorkspace);
@@ -264,6 +264,7 @@ mod macos_impl {
             add_observer(center, observer, sel!(systemDidWake:), SYSTEM_DID_WAKE);
 
             let _ = OBSERVER_INSTANCE.set(ObserverHandle { _id: observer });
+            let _: () = msg_send![pool, drain];
         }
     }
 
@@ -300,6 +301,7 @@ mod macos_impl {
         let ns_name = NSString::alloc(nil).init_str(name);
         let _: () =
             msg_send![center, addObserver: observer selector: selector name: ns_name object: nil];
+        let _: () = msg_send![ns_name, release];
     }
 
     extern "C" fn screen_did_sleep(_: &Object, _: Sel, _: id) {

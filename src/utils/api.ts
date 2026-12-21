@@ -14,11 +14,16 @@ import type {
 
 const SLOW_COMMAND_MS = 500;
 const PENDING_COMMAND_MS = 1_000;
+const IS_DEV = import.meta.env.DEV;
 
 const invokeWithDebug = async <T>(
   command: string,
   args?: Record<string, unknown>
 ): Promise<T> => {
+  if (!IS_DEV) {
+    return await invoke<T>(command, args);
+  }
+
   const startedAt = performance.now();
   const pendingTimer = window.setTimeout(() => {
     debugLog('api', `${command} still pending`, {
@@ -272,4 +277,9 @@ export async function sendPreBreakToast(
 
 export async function onPreBreakAction(callback: (actionId: string) => void) {
   return await listen<string>('pre-break-action', (event) => callback(event.payload));
+}
+
+/** 订阅提醒窗口关闭前的清理通知，确保前端先卸载 Tauri 事件监听后再销毁窗口。 */
+export async function onReminderPrepareClose(callback: () => void) {
+  return await listen('reminder-prepare-close', () => callback());
 }

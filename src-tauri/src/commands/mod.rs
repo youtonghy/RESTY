@@ -628,24 +628,14 @@ pub fn open_pre_break_reminder_window(app: AppHandle) -> Result<(), String> {
 /// Close the 1-minute pre-break reminder window.
 #[tauri::command]
 pub fn close_pre_break_reminder_window(app: AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("pre-break-reminder") {
-        let _ = window.close();
-    }
+    crate::close_reminder_windows_gracefully(&app, false);
     Ok(())
 }
 
 /// Close reminder window
 #[tauri::command]
 pub fn close_reminder_window(app: AppHandle) -> Result<(), String> {
-    let mut to_close = vec![];
-    for (label, window) in app.webview_windows() {
-        if label.starts_with("break-reminder") || label == "pre-break-reminder" {
-            to_close.push(window);
-        }
-    }
-    for w in to_close {
-        let _ = w.close();
-    }
+    crate::close_reminder_windows_gracefully(&app, true);
     Ok(())
 }
 
@@ -658,6 +648,7 @@ pub async fn show_main_window(app: AppHandle) -> Result<(), String> {
         let _ = window.set_skip_taskbar(should_skip_taskbar);
         let _ = window.show();
         let _ = window.set_focus();
+        state.timer_service.emit_timer_update_to("main");
     }
     Ok(())
 }
