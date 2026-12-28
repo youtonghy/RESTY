@@ -35,7 +35,7 @@ anyhow = "1"
 semver = "1"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
-dirs = "5"
+dirs = "7"
 dark-light = "3"
 
 [target.'cfg(windows)'.dependencies]
