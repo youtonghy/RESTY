@@ -49,7 +49,7 @@ windows = { version = "0.61.3", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-cocoa = "0.25"
+cocoa = "0.27"
 objc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
