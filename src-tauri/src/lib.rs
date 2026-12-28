@@ -275,7 +275,7 @@ fn apply_tray_theme_icon(tray: &TrayIcon, _theme: Theme) {
 
 fn current_system_theme() -> Theme {
     match dark_light::detect() {
-        SystemTheme::Dark => Theme::Dark,
+        Ok(SystemTheme::Dark) => Theme::Dark,
         _ => Theme::Light,
     }
 }
