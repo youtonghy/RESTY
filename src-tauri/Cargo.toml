@@ -40,7 +40,7 @@ dark-light = "3"
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.7"
-windows = { version = "0.61.3", features = [
+windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
     "Win32_System_Power",
